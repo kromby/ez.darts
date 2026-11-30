@@ -152,7 +152,23 @@ function App({ store, notice, account }: Props) {
   return (
     <div className={styles.app}>
       <header className={styles.header}>
-        <h1 className={styles.name}>{t('app.name')}</h1>
+        <h1 className={styles.name}>
+          {step === 'loading' ? (
+            t('app.name')
+          ) : (
+            // Back to the first page, choosing players.
+            <a
+              href="/"
+              className={styles.home}
+              onClick={(event) => {
+                event.preventDefault()
+                setStep('players')
+              }}
+            >
+              {t('app.name')}
+            </a>
+          )}
+        </h1>
         {account}
         {step !== 'stats' && step !== 'loading' && (
           <button

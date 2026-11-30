@@ -14,7 +14,7 @@ type Props<TOptions, TState> = {
   record: GameRecord<TOptions>
   playerName(id: PlayerId): string
   playerColor?(id: PlayerId): string | undefined
-  /** Same players and options, a fresh game. */
+  /** Same players in a new random order and options, a fresh game. */
   onPlayAgain(): void
   /**
    * Back to the setup screen, from the menu or the results, with the game's

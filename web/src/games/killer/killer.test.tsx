@@ -134,8 +134,13 @@ describe('Killer number assignment', () => {
     })
     const first = game.record.options as KillerOptions
     expect(Object.keys(first.numbers ?? {})).toEqual(['anna', 'oli', 'dagny'])
+    // Playing again draws a new order too, so only who has a number counts.
     const again = game.again().record.options as KillerOptions
-    expect(Object.keys(again.numbers ?? {})).toEqual(['anna', 'oli', 'dagny'])
+    expect(Object.keys(again.numbers ?? {}).toSorted()).toEqual([
+      'anna',
+      'dagny',
+      'oli',
+    ])
     expect(new Set(Object.values(again.numbers ?? {})).size).toBe(3)
   })
 

@@ -101,9 +101,11 @@ describe('App', () => {
       screen.getByRole('heading', { name: 'Anna vann!' }),
     ).toBeInTheDocument()
 
+    // Playing again draws a new order: here Óli goes first.
+    vi.spyOn(Math, 'random').mockReturnValue(0)
     await user.click(screen.getByRole('button', { name: 'Spila aftur' }))
-    expect(screen.getByText('Kastar: Anna')).toBeInTheDocument()
-    expect(screen.getByTestId('remaining')).toHaveTextContent('40')
+    expect(screen.getByText('Kastar: Óli')).toBeInTheDocument()
+    expect(screen.getByTestId('remaining')).toHaveTextContent('501')
 
     // Quitting goes back to setup, which keeps the last game's values.
     await user.click(screen.getByRole('button', { name: 'Valmynd' }))
@@ -391,6 +393,27 @@ describe('App players', () => {
       await screen.findByText('Engir kláraðir leikir á þessu tímabili.'),
     ).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Til baka' }))
+    expect(
+      screen.getByRole('heading', { name: 'Leikmenn' }),
+    ).toBeInTheDocument()
+  })
+
+  it('goes back to the first page from the name in the header', async () => {
+    mockHealth('ok')
+    const user = userEvent.setup()
+    await renderApp()
+
+    await user.type(screen.getByLabelText('Nýr leikmaður'), 'Anna{Enter}')
+    await user.click(screen.getByRole('button', { name: 'Áfram' }))
+    expect(screen.getByRole('heading', { name: 'x01' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'ez.darts' }))
+    expect(
+      screen.getByRole('heading', { name: 'Leikmenn' }),
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Tölfræði' }))
+    await user.click(screen.getByRole('link', { name: 'ez.darts' }))
     expect(
       screen.getByRole('heading', { name: 'Leikmenn' }),
     ).toBeInTheDocument()

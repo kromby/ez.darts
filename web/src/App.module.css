@@ -21,6 +21,16 @@
   color: var(--muted);
 }
 
+.home {
+  color: inherit;
+  text-decoration: none;
+}
+
+.home:hover,
+.home:focus-visible {
+  color: var(--ink);
+}
+
 .statsButton {
   min-height: 44px;
   padding: 0 14px;
