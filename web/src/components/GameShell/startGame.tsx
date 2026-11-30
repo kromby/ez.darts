@@ -8,6 +8,7 @@ import type {
   PlayerSummary,
 } from '../../engine/game'
 import { createGameRecord, replay, summaryOf } from '../../engine/runner'
+import { shuffle } from '../PlayerSelection/selection'
 import GameShell from './GameShell'
 
 export type ShellCallbacks = {
@@ -29,7 +30,7 @@ export type StartedGame = {
   record: GameRecord<unknown>
   /** The game screen, keyed to this game. */
   render(callbacks: ShellCallbacks): ReactNode
-  /** A fresh game with the same players and options. */
+  /** A fresh game with the same players, in a new random order, and options. */
   again(): StartedGame
 }
 
@@ -89,7 +90,12 @@ function play<TOptions, TState>(
     again: () =>
       play(
         module,
-        newRecord(module, record.options, record.slots, record.configVersion),
+        newRecord(
+          module,
+          record.options,
+          shuffle(record.slots),
+          record.configVersion,
+        ),
       ),
   }
 }

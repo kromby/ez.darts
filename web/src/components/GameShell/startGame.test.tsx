@@ -33,6 +33,22 @@ describe('gameStarter', () => {
     ])
   })
 
+  it('plays again with the players in a new random order', () => {
+    const slots = [{ playerId: 'anna' }, { playerId: 'bo' }, { playerId: 'cy' }]
+    const game = starter.start({ ...setup, slots })
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+
+    const again = game.again()
+
+    expect(again.record.id).not.toBe(game.record.id)
+    expect(again.record.slots).toEqual([
+      { playerId: 'bo' },
+      { playerId: 'cy' },
+      { playerId: 'anna' },
+    ])
+    expect(again.record.options).toEqual(game.record.options)
+  })
+
   it('resumes a saved game where it was', () => {
     const saved: GameRecord<unknown> = {
       ...starter.start(setup).record,
