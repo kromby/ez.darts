@@ -1,0 +1,109 @@
+/* The course: one column per number, from the hounds' start to the finish. */
+.course {
+  padding: 8px 6px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.steps {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.number {
+  height: 14px;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+/* A number nobody is on: a tick in the number's place. */
+.tick {
+  width: 2px;
+  height: 8px;
+  margin: 3px 0;
+  border-radius: 1px;
+  background: var(--surface-3);
+}
+
+/* Numbers the hare has already run are fainter. */
+.step[data-behind] .number {
+  color: var(--muted);
+}
+
+.step[data-behind] .tick {
+  opacity: 0.5;
+}
+
+/* The hare's start and finish, both on 20. */
+.step[data-landmark] .number {
+  color: var(--muted);
+}
+
+.dots {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 10px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+
+/* The hare is a ring, so it stands out from the hounds. */
+.dot[data-hare] {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--dot);
+  background: transparent;
+}
+
+@media (min-width: 768px) and (orientation: landscape) {
+  .course {
+    padding: 10px 8px;
+  }
+
+  .number {
+    height: 18px;
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  .tick {
+    height: 10px;
+    margin: 4px 0;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+  }
+
+  .dot[data-hare] {
+    width: 12px;
+    height: 12px;
+  }
+}
