@@ -6,6 +6,8 @@ import { parseGameConfig, type GameConfig } from '../engine/config'
 import type { GameRecord } from '../engine/game'
 import { aroundTheWorld } from './aroundTheWorld/aroundTheWorld'
 import aroundTheWorldConfig from './aroundTheWorld/config.json'
+import { asni } from './asni/asni'
+import asniConfig from './asni/config.json'
 import cricketConfig from './cricket/config.json'
 import { cricket } from './cricket/cricket'
 import killerConfig from './killer/config.json'
@@ -22,6 +24,7 @@ export const gameConfigs: GameConfig[] = [
   aroundTheWorldConfig,
   killerConfig,
   cricketConfig,
+  asniConfig,
 ].map(parseGameConfig)
 
 export function findGameConfig(id: string): GameConfig | undefined {
@@ -33,6 +36,7 @@ const games: GameStarter[] = [
   gameStarter(aroundTheWorld),
   gameStarter(killer),
   gameStarter(cricket),
+  gameStarter(asni),
 ]
 
 export function findGame(id: string): GameStarter | undefined {

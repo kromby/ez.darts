@@ -1,0 +1,14 @@
+.word {
+  display: inline-flex;
+  gap: 0.15em;
+  letter-spacing: 0;
+}
+
+.letter {
+  opacity: 0.25;
+}
+
+.letter[data-on] {
+  opacity: 1;
+  color: #fda4af;
+}
