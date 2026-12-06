@@ -1,0 +1,9 @@
+{
+  "id": "asni",
+  "version": 1,
+  "name": { "is": "Asni", "en": "Asni" },
+  "teams": true,
+  "options": [],
+  "playerOptions": [],
+  "presets": []
+}
