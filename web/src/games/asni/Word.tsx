@@ -10,9 +10,10 @@ function Word({ letters }: { letters: number }) {
   const { t } = useTranslation()
   return (
     <span className={styles.word}>
+      {/* Every letter of the word is different, so it is its own key. */}
       {[...WORD].map((letter, index) => (
         <span
-          key={index}
+          key={letter}
           className={styles.letter}
           data-on={index < letters || undefined}
           aria-hidden="true"
