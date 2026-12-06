@@ -1,0 +1,51 @@
+{
+  "id": "hare-and-hounds",
+  "version": 1,
+  "name": { "is": "Héri og hundar", "en": "Hare and Hounds" },
+  "teams": false,
+  "options": [
+    {
+      "key": "headStart",
+      "type": "choice",
+      "label": { "is": "Forskot hérans", "en": "The hare's head start" },
+      "values": [3, 5, 7],
+      "allowCustom": true,
+      "min": 1,
+      "max": 10,
+      "default": 5
+    },
+    {
+      "key": "multiplierMoves",
+      "type": "bool",
+      "label": {
+        "is": "Tvöfalt og þrefalt fara lengra",
+        "en": "Doubles and triples move further"
+      },
+      "default": false
+    },
+    {
+      "key": "bull",
+      "type": "bool",
+      "label": {
+        "is": "Hérinn endar á miðju",
+        "en": "The hare finishes on the bull"
+      },
+      "default": false
+    }
+  ],
+  "playerOptions": [],
+  "presets": [
+    {
+      "name": { "is": "Venjulegt", "en": "Standard" },
+      "options": { "headStart": 5, "multiplierMoves": false, "bull": false }
+    },
+    {
+      "name": { "is": "Hratt", "en": "Fast" },
+      "options": { "headStart": 5, "multiplierMoves": true, "bull": false }
+    },
+    {
+      "name": { "is": "Stutt forskot", "en": "Short head start" },
+      "options": { "headStart": 3, "multiplierMoves": false, "bull": false }
+    }
+  ]
+}
