@@ -16,6 +16,7 @@ const is = {
   },
   settings: {
     language: 'Tungumál',
+    christmasTheme: 'Jólaþema',
   },
   players: {
     title: 'Leikmenn',

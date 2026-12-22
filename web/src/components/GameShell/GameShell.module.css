@@ -1,5 +1,7 @@
 /* Phone portrait: everything stacked, the pad filling the rest. */
 .shell {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -7,7 +9,7 @@
   max-width: 600px;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: 10px 12px 12px;
+  padding: calc(10px + var(--christmas-top-inset, 0px)) 12px 12px;
 }
 
 .state {
@@ -45,7 +47,7 @@
     gap: 28px;
     max-width: 1400px;
     height: 100dvh;
-    padding: 20px 24px;
+    padding: calc(20px + var(--christmas-top-inset, 0px)) 24px 20px;
   }
 
   .state {
@@ -65,7 +67,7 @@
   }
 
   .shell {
-    padding: 8px 12px 10px;
+    padding: calc(8px + var(--christmas-top-inset, 0px)) 12px 10px;
   }
 }
 

@@ -299,12 +299,12 @@
 }
 
 .grid {
-  stroke: #1f2732;
+  stroke: var(--chart-grid);
   stroke-width: 1;
 }
 
 .axis {
-  fill: #8592a3;
+  fill: var(--chart-axis);
   font-size: 10px;
 }
 
@@ -315,7 +315,7 @@
 }
 
 .cursor {
-  stroke: #8592a3;
+  stroke: var(--chart-axis);
   stroke-width: 1;
 }
 
@@ -401,7 +401,7 @@
 
 .split span {
   border-radius: 4px;
-  background: #2a313b;
+  background: var(--bar-neutral);
 }
 
 .split span:first-child {
@@ -468,7 +468,7 @@
 .matrix {
   --h2h-ahead: #3987e5;
   --h2h-behind: #e66767;
-  --h2h-even: #2a313b;
+  --h2h-even: var(--bar-neutral);
 
   width: 100%;
   border-collapse: separate;

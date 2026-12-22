@@ -63,8 +63,8 @@
 }
 
 .key[data-kind='single'] {
-  background: #252e3a;
-  color: #c9d3df;
+  background: var(--single-bg);
+  color: var(--single-ink);
 }
 
 .key[data-kind='single'][aria-pressed='true'] {
@@ -139,7 +139,7 @@
 .key[data-kind='bull']:disabled {
   opacity: 0.4;
   background: var(--surface-2);
-  box-shadow: inset 0 0 0 2px #4b5768;
+  box-shadow: inset 0 0 0 2px var(--slot-empty);
 }
 
 .key[data-kind='bull']:disabled small {

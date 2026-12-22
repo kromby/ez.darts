@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import LanguageSwitcher from '../LanguageSwitcher'
+import ThemeToggle from '../ThemeToggle'
 import styles from './GameMenu.module.css'
 
 type Props = {
@@ -54,6 +55,7 @@ function GameMenu({ onQuit }: Props) {
           aria-label={t('game.menu')}
         >
           <LanguageSwitcher />
+          <ThemeToggle variant="menu" />
           {confirming && (
             <p className={styles.confirm}>{t('game.quitConfirm')}</p>
           )}

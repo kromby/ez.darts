@@ -10,14 +10,31 @@
 
 /* ---- Current thrower ---- */
 .current {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 12px 14px 14px;
-  border: 1px solid #1d3a4f;
+  border: 1px solid var(--card-border);
   border-radius: 18px;
-  background: linear-gradient(160deg, #10273a, var(--surface) 70%);
+  background: linear-gradient(
+    160deg,
+    var(--card-grad-start),
+    var(--surface) 70%
+  );
   transition: border-color 0.2s;
+}
+
+:global([data-theme='christmas']) .current::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #dc2626, #f5c542, #22a55c);
+  pointer-events: none;
 }
 
 .current[data-result='bust'] {
@@ -166,7 +183,7 @@
 
 .slot[data-state='empty'] {
   border: 2px solid var(--line);
-  color: #4b5768;
+  color: var(--slot-empty);
 }
 
 .feedback {
@@ -215,10 +232,10 @@
   min-height: 52px;
   margin: 0;
   padding: 0 14px;
-  border: 1px solid #5a4510;
+  border: 1px solid var(--hint-border);
   border-radius: 14px;
-  background: #2a2208;
-  color: #fcd34d;
+  background: var(--hint-bg);
+  color: var(--hint-ink);
   font-weight: 700;
 }
 
@@ -244,7 +261,7 @@
 
 .hint small {
   margin-left: auto;
-  color: #d6b45a;
+  color: var(--hint-alt);
   font-size: 13px;
   font-weight: 700;
   text-align: right;
