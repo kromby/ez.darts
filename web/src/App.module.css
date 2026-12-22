@@ -1,8 +1,10 @@
 .app {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  padding: 14px 16px 16px;
+  padding: calc(14px + var(--christmas-top-inset, 0px)) 16px 16px;
   gap: 20px;
 }
 

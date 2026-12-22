@@ -1,0 +1,44 @@
+.iconButton,
+.menuButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.iconButton {
+  width: 44px;
+  padding: 0;
+}
+
+.menuButton {
+  justify-content: flex-start;
+  width: 100%;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+.iconButton[aria-pressed='true'],
+.menuButton[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

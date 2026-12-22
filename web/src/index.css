@@ -13,6 +13,19 @@
   --bust: #e5484d;
   --accent: #38bdf8;
   --accent-bg: #0f2a3a;
+  --card-grad-start: #10273a;
+  --card-border: #1d3a4f;
+  --single-bg: #252e3a;
+  --single-ink: #c9d3df;
+  --slot-empty: #4b5768;
+  --hint-bg: #2a2208;
+  --hint-border: #5a4510;
+  --hint-ink: #fcd34d;
+  --hint-alt: #d6b45a;
+  --chart-grid: #1f2732;
+  --chart-axis: #8592a3;
+  --bar-neutral: #2a313b;
+  --christmas-top-inset: 0px;
   --team-a: #38bdf8;
   --team-b: #f472b6;
   --team-c: #a3e635;
@@ -40,6 +53,30 @@
   color: var(--ink);
   background: var(--bg);
   -webkit-text-size-adjust: 100%;
+}
+
+/* Pine & Holly Christmas theme (S/D/T/Bust colours stay unchanged). */
+:root[data-theme='christmas'] {
+  --bg: #07120d;
+  --surface: #0e2017;
+  --surface-2: #152c20;
+  --surface-3: #1f3c2d;
+  --line: #274a38;
+  --ink: #eef5f0;
+  --muted: #93b0a0;
+  --accent: #f5c542;
+  --accent-bg: #2a240e;
+  --card-grad-start: #193b29;
+  --card-border: #2e6648;
+  --single-bg: #1f342a;
+  --single-ink: #c7ddd0;
+  --slot-empty: #3d634f;
+  --hint-bg: #291f08;
+  --hint-border: #6b5214;
+  --chart-grid: #1a3326;
+  --chart-axis: #7ea38f;
+  --bar-neutral: #1f382b;
+  --christmas-top-inset: 14px;
 }
 
 *,

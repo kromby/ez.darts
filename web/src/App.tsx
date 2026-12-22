@@ -1,12 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { fetchHealth, type HealthStatus } from './api/health'
+import ChristmasDecor from './components/ChristmasDecor/ChristmasDecor'
 import GamePicker from './components/GameSetup/GamePicker'
 import GameSetup, {
   type GameSetupResult,
 } from './components/GameSetup/GameSetup'
 import type { StartedGame } from './components/GameShell/startGame'
 import LanguageSwitcher from './components/LanguageSwitcher'
+import ThemeToggle from './components/ThemeToggle'
 import ManagePlayers from './components/ManagePlayers/ManagePlayers'
 import PlayerSelection from './components/PlayerSelection/PlayerSelection'
 import StatsScreen from './components/Stats/StatsScreen'
@@ -136,135 +138,144 @@ function App({ store, notice, account }: Props) {
   }
 
   if (step === 'game' && game) {
-    return game.render({
-      playerName,
-      playerColor,
-      onPlayAgain: () => setGame(game.again()),
-      onExit: (record) => {
-        // A game quit before the end is not kept; a finished one is.
-        if (!record.result) save(store.games.remove(record.id))
-        setStep('setup')
-      },
-      onRecord: (record) => save(store.games.put(record)),
-    })
+    return (
+      <>
+        <ChristmasDecor />
+        {game.render({
+          playerName,
+          playerColor,
+          onPlayAgain: () => setGame(game.again()),
+          onExit: (record) => {
+            // A game quit before the end is not kept; a finished one is.
+            if (!record.result) save(store.games.remove(record.id))
+            setStep('setup')
+          },
+          onRecord: (record) => save(store.games.put(record)),
+        })}
+      </>
+    )
   }
 
   return (
-    <div className={styles.app}>
-      <header className={styles.header}>
-        <h1 className={styles.name}>
-          {step === 'loading' ? (
-            t('app.name')
-          ) : (
-            // Back to the first page, choosing players.
-            <a
-              href="/"
-              className={styles.home}
-              onClick={(event) => {
-                event.preventDefault()
-                setStep('players')
+    <>
+      <ChristmasDecor />
+      <div className={styles.app}>
+        <header className={styles.header}>
+          <h1 className={styles.name}>
+            {step === 'loading' ? (
+              t('app.name')
+            ) : (
+              // Back to the first page, choosing players.
+              <a
+                href="/"
+                className={styles.home}
+                onClick={(event) => {
+                  event.preventDefault()
+                  setStep('players')
+                }}
+              >
+                {t('app.name')}
+              </a>
+            )}
+          </h1>
+          {account}
+          {step !== 'stats' && step !== 'loading' && (
+            <button
+              type="button"
+              className={styles.statsButton}
+              onClick={() => {
+                setStatsFrom(step)
+                setStep('stats')
               }}
             >
-              {t('app.name')}
-            </a>
+              {t('stats.open')}
+            </button>
           )}
-        </h1>
-        {account}
-        {step !== 'stats' && step !== 'loading' && (
-          <button
-            type="button"
-            className={styles.statsButton}
-            onClick={() => {
-              setStatsFrom(step)
-              setStep('stats')
-            }}
-          >
-            {t('stats.open')}
-          </button>
-        )}
-        <LanguageSwitcher />
-      </header>
-      <main className={styles.main}>
-        {notice}
-        {step === 'players' && (
-          <PlayerSelection
-            players={players}
-            teamsSupported={config.teams}
-            initial={slots}
-            onAddPlayer={(name) => {
-              const player = createPlayer(name, players)
-              savePlayer(player)
-              return player
-            }}
-            onManage={(chosen) => {
-              setSlots(chosen)
-              save(store.settings.put('slots', chosen))
-              setStep('manage')
-            }}
-            onContinue={(chosen) => {
-              setSlots(chosen)
-              save(store.settings.put('slots', chosen))
-              setStep('setup')
-            }}
-          />
-        )}
-        {step === 'stats' && (
-          <StatsScreen
-            store={store}
-            players={players}
-            onBack={() => setStep(statsFrom)}
-          />
-        )}
-        {step === 'manage' && (
-          <ManagePlayers
-            players={players}
-            onSave={savePlayer}
-            onDone={() => setStep('players')}
-          />
-        )}
-        {step === 'setup' && (
-          <GamePicker
-            configs={gameConfigs}
-            value={config.id}
-            onChange={(id) => {
-              setGameId(id)
-              save(store.settings.put('gameId', id))
-            }}
-          />
-        )}
-        {step === 'setup' && starter && (
-          <GameSetup
-            key={config.id}
-            config={config}
-            players={inGame}
-            initial={setups[config.id]}
-            onBack={() => setStep('players')}
-            onStart={(result) => {
-              const next = { ...setups, [config.id]: result }
-              setSetups(next)
-              save(store.settings.put('setups', next))
-              setGame(
-                starter.start({
-                  options: result.options,
-                  slots: slots.map((slot) => ({
-                    // Teams only for games that have them.
-                    ...(config.teams ? slot : { playerId: slot.playerId }),
-                    options: result.playerOptions[slot.playerId],
-                  })),
-                  configVersion: config.version,
-                }),
-              )
-              setStep('game')
-            }}
-          />
-        )}
-      </main>
-      <footer className={styles.footer}>
-        <p data-testid="api-status">
-          {t('api.status', { status: t(`api.statuses.${health}`) })}
-        </p>
-      </footer>
-    </div>
+          <ThemeToggle />
+          <LanguageSwitcher />
+        </header>
+        <main className={styles.main}>
+          {notice}
+          {step === 'players' && (
+            <PlayerSelection
+              players={players}
+              teamsSupported={config.teams}
+              initial={slots}
+              onAddPlayer={(name) => {
+                const player = createPlayer(name, players)
+                savePlayer(player)
+                return player
+              }}
+              onManage={(chosen) => {
+                setSlots(chosen)
+                save(store.settings.put('slots', chosen))
+                setStep('manage')
+              }}
+              onContinue={(chosen) => {
+                setSlots(chosen)
+                save(store.settings.put('slots', chosen))
+                setStep('setup')
+              }}
+            />
+          )}
+          {step === 'stats' && (
+            <StatsScreen
+              store={store}
+              players={players}
+              onBack={() => setStep(statsFrom)}
+            />
+          )}
+          {step === 'manage' && (
+            <ManagePlayers
+              players={players}
+              onSave={savePlayer}
+              onDone={() => setStep('players')}
+            />
+          )}
+          {step === 'setup' && (
+            <GamePicker
+              configs={gameConfigs}
+              value={config.id}
+              onChange={(id) => {
+                setGameId(id)
+                save(store.settings.put('gameId', id))
+              }}
+            />
+          )}
+          {step === 'setup' && starter && (
+            <GameSetup
+              key={config.id}
+              config={config}
+              players={inGame}
+              initial={setups[config.id]}
+              onBack={() => setStep('players')}
+              onStart={(result) => {
+                const next = { ...setups, [config.id]: result }
+                setSetups(next)
+                save(store.settings.put('setups', next))
+                setGame(
+                  starter.start({
+                    options: result.options,
+                    slots: slots.map((slot) => ({
+                      // Teams only for games that have them.
+                      ...(config.teams ? slot : { playerId: slot.playerId }),
+                      options: result.playerOptions[slot.playerId],
+                    })),
+                    configVersion: config.version,
+                  }),
+                )
+                setStep('game')
+              }}
+            />
+          )}
+        </main>
+        <footer className={styles.footer}>
+          <p data-testid="api-status">
+            {t('api.status', { status: t(`api.statuses.${health}`) })}
+          </p>
+        </footer>
+      </div>
+    </>
   )
 }
 

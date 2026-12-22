@@ -14,6 +14,7 @@ const en: typeof is = {
   },
   settings: {
     language: 'Language',
+    christmasTheme: 'Christmas theme',
   },
   players: {
     title: 'Players',

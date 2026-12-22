@@ -1,0 +1,73 @@
+/* Snow falls behind cards and keys so text and tap targets stay crisp. */
+.snow {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.flake {
+  position: absolute;
+  top: -10px;
+  border-radius: 50%;
+  background: #eef5f0;
+  animation: snowfall linear infinite;
+  will-change: transform;
+}
+
+@keyframes snowfall {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(12px, 52vh, 0);
+  }
+  100% {
+    transform: translate3d(-8px, 105vh, 0);
+  }
+}
+
+/* Repeating string of Christmas lights draped along the top edge. */
+.lights {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  overflow: hidden;
+  height: 22px;
+  pointer-events: none;
+}
+
+.segment {
+  flex: none;
+  width: 180px;
+  height: 22px;
+}
+
+.bulb {
+  animation: twinkle ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.62;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snow {
+    display: none;
+  }
+
+  .bulb {
+    animation: none;
+    opacity: 0.9;
+  }
+}
