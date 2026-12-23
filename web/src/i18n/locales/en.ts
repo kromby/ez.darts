@@ -167,6 +167,16 @@ const en: typeof is = {
     dartSlot: 'Dart {{number}}',
     placeLong: 'Place {{place}}',
   },
+  celebration: {
+    triple: 'Triple {{segment}} · {{points}}',
+    t20: 'Triple twenty! · {{points}}',
+    max180: 'Maximum!',
+    spokenMax180: '180! Maximum!',
+    bull: 'Bull!',
+    spokenBull: 'Bull! {{points}}',
+    bullseye: 'Bullseye!',
+    spokenBullseye: 'Bullseye! {{points}}',
+  },
   x01: {
     inRules: {
       double: 'Double in',
