@@ -49,7 +49,7 @@ function sparksFor(celebration: Celebration): readonly Spark[] {
       return BULLSEYE_SPARKS
     case 'triple':
       return celebration.high ? HIGH_TRIPLE_SPARKS : []
-    case 'bull':
+    default:
       return []
   }
 }
@@ -91,7 +91,7 @@ function HitCelebration({ celebration }: { celebration: Celebration | null }) {
       subtitle = t('celebration.bullseye')
       spoken = t('celebration.spokenBullseye', { points })
       break
-    case 'triple':
+    default:
       headline = `T${dart.segment}`
       subtitle = t('celebration.triple', { segment: dart.segment, points })
       spoken = subtitle
