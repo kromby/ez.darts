@@ -1,13 +1,150 @@
+import type { CSSProperties } from 'react'
 import styles from './HitCelebration.module.css'
+
+type FireworkBurst = {
+  id: string
+  left: string
+  top: string
+  color: string
+  accent: string
+  delay: string
+  scale: number
+}
+
+type FireworkRay = {
+  id: string
+  dx: number
+  dy: number
+  angle: number
+}
+
+function buildFireworkRays(count: number, radius: number): FireworkRay[] {
+  return Array.from({ length: count }, (_, index) => {
+    const angle = (index / count) * Math.PI * 2
+    const r = index % 2 === 0 ? radius : Math.round(radius * 0.72)
+    return {
+      id: `ray-${Math.round((angle * 180) / Math.PI)}-${r}`,
+      dx: Math.round(Math.cos(angle) * r),
+      dy: Math.round(Math.sin(angle) * r),
+      angle: Math.round((angle * 180) / Math.PI),
+    }
+  })
+}
+
+const FIREWORK_RAYS = buildFireworkRays(12, 76)
+
+const T20_BURSTS: readonly FireworkBurst[] = [
+  {
+    id: 'fw-left',
+    left: '22%',
+    top: '38%',
+    color: '#fb923c',
+    accent: '#fef08a',
+    delay: '0.06s',
+    scale: 1,
+  },
+  {
+    id: 'fw-center',
+    left: '50%',
+    top: '22%',
+    color: '#fde047',
+    accent: '#ffffff',
+    delay: '0.2s',
+    scale: 1.2,
+  },
+  {
+    id: 'fw-right',
+    left: '78%',
+    top: '40%',
+    color: '#38bdf8',
+    accent: '#fde047',
+    delay: '0.34s',
+    scale: 1.04,
+  },
+]
+
+const MAX180_EXTRA_BURSTS: readonly FireworkBurst[] = [
+  {
+    id: 'fw-low-left',
+    left: '16%',
+    top: '64%',
+    color: '#f87171',
+    accent: '#fef08a',
+    delay: '0.46s',
+    scale: 0.96,
+  },
+  {
+    id: 'fw-low-right',
+    left: '84%',
+    top: '62%',
+    color: '#4ade80',
+    accent: '#fef08a',
+    delay: '0.56s',
+    scale: 1.08,
+  },
+]
+
+/**
+ * Staggered fireworks bursts for Triple 20 (and a fuller 5-burst salvo for 180)
+ * in the default theme.
+ */
+export function FireworksArtwork({ grand = false }: { grand?: boolean }) {
+  const bursts = grand ? [...T20_BURSTS, ...MAX180_EXTRA_BURSTS] : T20_BURSTS
+
+  return (
+    <div
+      className={styles.fireworksScene}
+      data-artwork="fireworks"
+      aria-hidden="true"
+    >
+      {bursts.map((burst) => (
+        <div
+          key={burst.id}
+          className={styles.fireworkBurst}
+          style={
+            {
+              left: burst.left,
+              top: burst.top,
+              '--fw-color': burst.color,
+              '--fw-accent': burst.accent,
+              '--fw-delay': burst.delay,
+              '--fw-scale': burst.scale,
+            } as CSSProperties
+          }
+        >
+          <span className={styles.fireworkTrail} />
+          <span className={styles.fireworkFlash} />
+          <span className={styles.fireworkRing} />
+          {FIREWORK_RAYS.map((ray) => (
+            <span
+              key={ray.id}
+              className={styles.fireworkRay}
+              style={
+                {
+                  '--dx': `${ray.dx}px`,
+                  '--dy': `${ray.dy}px`,
+                  '--rot': `${ray.angle}deg`,
+                } as CSSProperties
+              }
+            />
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
 
 /**
  * Stylized charging bull that rushes forward toward the viewer when a player
- * hits the outer bull (25).
+ * hits the outer bull (25) in the default theme.
  */
 export function ChargingBullArtwork() {
   return (
-    <div className={styles.bullScene} aria-hidden="true">
-      {/* Radial speed streaks behind the charging bull */}
+    <div
+      className={styles.bullScene}
+      data-artwork="charging-bull"
+      aria-hidden="true"
+    >
       <svg className={styles.bullStreaks} viewBox="0 0 220 140" fill="none">
         <line
           x1="110"
@@ -65,13 +202,10 @@ export function ChargingBullArtwork() {
         />
       </svg>
 
-      {/* Dust puffs kicked up by the charge */}
       <span className={`${styles.dust} ${styles.dustLeft}`} />
       <span className={`${styles.dust} ${styles.dustRight}`} />
 
-      {/* Charging bull head & shoulders */}
       <svg className={styles.bullFigure} viewBox="0 0 180 130" fill="none">
-        {/* Sweeping horns */}
         <path
           d="M54 44 C26 38, 12 20, 22 7 C29 19, 43 26, 61 28 Z"
           fill="#f8fafc"
@@ -86,8 +220,6 @@ export function ChargingBullArtwork() {
           strokeWidth="2"
           strokeLinejoin="round"
         />
-
-        {/* Broad charging shoulders */}
         <path
           d="M36 96 C38 64, 58 46, 90 46 C122 46, 142 64, 144 96 L128 106 L52 106 Z"
           fill="#132a1f"
@@ -95,8 +227,6 @@ export function ChargingBullArtwork() {
           strokeWidth="2.5"
           strokeLinejoin="round"
         />
-
-        {/* Ears */}
         <path
           d="M52 46 L34 54 L48 64 Z"
           fill="#1b3a2b"
@@ -111,8 +241,6 @@ export function ChargingBullArtwork() {
           strokeWidth="2"
           strokeLinejoin="round"
         />
-
-        {/* Bull head */}
         <path
           d="M58 34 C68 24, 112 24, 122 34 L130 66 L114 98 C104 110, 76 110, 66 98 L50 66 Z"
           fill="#183225"
@@ -120,8 +248,6 @@ export function ChargingBullArtwork() {
           strokeWidth="2.5"
           strokeLinejoin="round"
         />
-
-        {/* Forehead crest */}
         <path
           d="M72 34 L90 46 L108 34"
           stroke="#6ee7b7"
@@ -130,12 +256,8 @@ export function ChargingBullArtwork() {
           strokeLinejoin="round"
           opacity="0.7"
         />
-
-        {/* Fierce glowing eyes */}
         <path d="M64 56 L78 61 L67 65 Z" fill="#fcd34d" />
         <path d="M116 56 L102 61 L113 65 Z" fill="#fcd34d" />
-
-        {/* Snout */}
         <rect
           x="67"
           y="78"
@@ -146,19 +268,14 @@ export function ChargingBullArtwork() {
           stroke="#34d399"
           strokeWidth="2"
         />
-        {/* Flared nostrils */}
         <ellipse cx="79" cy="91" rx="4.5" ry="3.5" fill="#6ee7b7" />
         <ellipse cx="101" cy="91" rx="4.5" ry="3.5" fill="#6ee7b7" />
-
-        {/* Nose ring */}
         <path
           d="M80 100 C80 112, 100 112, 100 100"
           stroke="#fcd34d"
           strokeWidth="3.5"
           strokeLinecap="round"
         />
-
-        {/* Snort steam puffs */}
         <circle
           className={styles.steam}
           cx="58"
@@ -182,14 +299,16 @@ export function ChargingBullArtwork() {
 
 /**
  * Dartboard bullseye target with a dart streaking in from upper-right and
- * embedding dead-center with an impact pulse.
+ * embedding dead-center with an impact pulse in the default theme.
  */
 export function BullseyeHitArtwork() {
   return (
-    <div className={styles.bullseyeScene} aria-hidden="true">
-      {/* Bullseye target */}
+    <div
+      className={styles.bullseyeScene}
+      data-artwork="bullseye-dart"
+      aria-hidden="true"
+    >
       <svg className={styles.targetSvg} viewBox="0 0 140 140" fill="none">
-        {/* Outer dartboard surround */}
         <circle
           cx="70"
           cy="70"
@@ -198,7 +317,6 @@ export function BullseyeHitArtwork() {
           stroke="#27303c"
           strokeWidth="3"
         />
-        {/* Segment wire hints */}
         <line
           x1="70"
           y1="10"
@@ -235,7 +353,6 @@ export function BullseyeHitArtwork() {
           strokeWidth="1.2"
           opacity="0.5"
         />
-        {/* Outer bull (25) green ring */}
         <circle
           cx="70"
           cy="70"
@@ -244,7 +361,6 @@ export function BullseyeHitArtwork() {
           stroke="#e2e8f0"
           strokeWidth="2.5"
         />
-        {/* Inner bullseye (50) crimson center */}
         <circle
           cx="70"
           cy="70"
@@ -253,19 +369,14 @@ export function BullseyeHitArtwork() {
           stroke="#fef08a"
           strokeWidth="2.5"
         />
-        {/* Bright center gleam */}
         <circle cx="70" cy="70" r="6" fill="#fca5a5" opacity="0.55" />
       </svg>
 
-      {/* Impact shockwave ring right at the center */}
       <span className={styles.impactRing} />
 
-      {/* Flying dart: tip sits cleanly at the center (70, 70) when landed */}
       <svg className={styles.flyingDart} viewBox="0 0 140 140" fill="none">
         <g transform="translate(70 70) rotate(-38)">
-          {/* Steel point */}
           <path d="M0 0 L18 -2.2 L18 2.2 Z" fill="#e2e8f0" />
-          {/* Knurled barrel */}
           <rect
             x="18"
             y="-4.5"
@@ -300,7 +411,6 @@ export function BullseyeHitArtwork() {
             stroke="#475569"
             strokeWidth="1.5"
           />
-          {/* Shaft */}
           <rect
             x="42"
             y="-2.2"
@@ -309,7 +419,6 @@ export function BullseyeHitArtwork() {
             rx="1.5"
             fill="#1e293b"
           />
-          {/* Flights */}
           <path
             d="M54 -2 L70 -14 L78 -10 L74 -2 Z"
             fill="#e5484d"

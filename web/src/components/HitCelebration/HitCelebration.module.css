@@ -7,7 +7,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px 16px 14vh;
+  padding: 16px 16px 10vh;
   overflow: hidden;
 }
 
@@ -23,95 +23,126 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 12px;
 
   --fx-main: var(--triple);
   --fx-bright: #fcd34d;
-  --fx-glow: rgba(232, 137, 12, 0.45);
+  --fx-glow: rgba(232, 137, 12, 0.5);
+}
+
+/* Soft radial spotlight behind big celebrations so they pop over any board. */
+.stage::before {
+  content: '';
+  position: absolute;
+  width: clamp(280px, 78vw, 520px);
+  height: clamp(280px, 78vw, 520px);
+  border-radius: 999px;
+  background: radial-gradient(circle, var(--fx-glow) 0%, transparent 66%);
+  opacity: 0;
+  animation: backdropGlow var(--duration, 1300ms) ease-out forwards;
+}
+
+@keyframes backdropGlow {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  20% {
+    opacity: 0.55;
+    transform: scale(1.05);
+  }
+  78% {
+    opacity: 0.4;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.15);
+  }
 }
 
 .stage[data-kind='t20'] {
   --fx-main: var(--triple);
   --fx-bright: #fde047;
-  --fx-glow: rgba(232, 137, 12, 0.58);
+  --fx-glow: rgba(232, 137, 12, 0.62);
 }
 
 .stage[data-kind='max180'] {
   --fx-main: #f59e0b;
   --fx-bright: #fef08a;
-  --fx-glow: rgba(250, 204, 21, 0.7);
+  --fx-glow: rgba(250, 204, 21, 0.72);
 }
 
 .stage[data-kind='bull'] {
   --fx-main: var(--double);
   --fx-bright: #6ee7b7;
-  --fx-glow: rgba(34, 165, 92, 0.55);
+  --fx-glow: rgba(34, 165, 92, 0.58);
 }
 
 .stage[data-kind='bullseye'] {
   --fx-main: var(--bust);
   --fx-bright: #fca5a5;
-  --fx-glow: rgba(229, 72, 77, 0.62);
+  --fx-glow: rgba(229, 72, 77, 0.66);
 }
 
 /* ===== Expanding shockwave rings ===== */
 .ring {
   position: absolute;
-  width: 96px;
-  height: 96px;
+  width: clamp(130px, 34vw, 180px);
+  height: clamp(130px, 34vw, 180px);
   border-radius: 999px;
-  border: 2.5px solid var(--fx-main);
-  animation: ringExpand 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  border: 3px solid var(--fx-main);
+  animation: ringExpand 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .ringSecondary {
-  width: 112px;
-  height: 112px;
+  width: clamp(150px, 38vw, 210px);
+  height: clamp(150px, 38vw, 210px);
   border-color: var(--fx-bright);
-  border-width: 2px;
-  animation: ringExpand 0.85s 0.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+  border-width: 2.5px;
+  animation: ringExpand 0.95s 0.1s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .ringTertiary {
-  width: 124px;
-  height: 124px;
+  width: clamp(170px, 42vw, 240px);
+  height: clamp(170px, 42vw, 240px);
   border-color: var(--fx-main);
   border-style: dashed;
-  animation: ringExpand 1s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: ringExpand 1.1s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes ringExpand {
   0% {
-    opacity: 0.9;
-    transform: scale(0.45);
+    opacity: 0.92;
+    transform: scale(0.42);
   }
   100% {
     opacity: 0;
-    transform: scale(3.1);
+    transform: scale(3.2);
   }
 }
 
-/* ===== Radiating sparks (for high triples, T20, 180, Bullseye) ===== */
+/* ===== Radiating sparks ===== */
 .spark {
   position: absolute;
-  width: 7px;
-  height: 7px;
+  width: 9px;
+  height: 9px;
   border-radius: 999px;
   background: var(--fx-bright);
-  box-shadow: 0 0 10px var(--fx-main);
-  animation: sparkOut 0.85s var(--delay, 0.05s) cubic-bezier(0.16, 1, 0.3, 1)
+  box-shadow: 0 0 12px var(--fx-main);
+  animation: sparkOut 0.95s var(--delay, 0.05s) cubic-bezier(0.16, 1, 0.3, 1)
     both;
 }
 
 .stage[data-kind='max180'] .spark {
-  width: 8px;
-  height: 8px;
+  width: 11px;
+  height: 11px;
 }
 
 @keyframes sparkOut {
   0% {
     opacity: 1;
-    transform: translate(0, 0) scale(1.15);
+    transform: translate(0, 0) scale(1.2);
   }
   100% {
     opacity: 0;
@@ -119,20 +150,20 @@
   }
 }
 
-/* ===== Broadcast Stamp banner ===== */
+/* ===== Broadcast Stamp banner (scaled up boldly) ===== */
 .banner {
   position: relative;
-  padding: 10px 26px;
-  border-radius: 12px;
+  padding: 14px 36px;
+  border-radius: 16px;
   background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 100%);
-  border: 2.5px solid var(--fx-main);
+  border: 3px solid var(--fx-main);
   box-shadow:
-    0 0 30px var(--fx-glow),
-    0 12px 28px rgba(0, 0, 0, 0.65);
+    0 0 38px var(--fx-glow),
+    0 16px 36px rgba(0, 0, 0, 0.72);
   text-align: center;
   overflow: hidden;
   transform: skewX(-8deg);
-  animation: stampIn var(--duration, 1150ms) cubic-bezier(0.22, 1, 0.36, 1)
+  animation: stampIn var(--duration, 1300ms) cubic-bezier(0.22, 1, 0.36, 1)
     forwards;
 }
 
@@ -143,52 +174,54 @@
   background: linear-gradient(
     110deg,
     transparent 18%,
-    rgba(255, 255, 255, 0.45) 50%,
+    rgba(255, 255, 255, 0.48) 50%,
     transparent 82%
   );
   transform: translateX(-130%);
-  animation: sheenSweep 0.65s 0.12s ease-out forwards;
+  animation: sheenSweep 0.7s 0.14s ease-out forwards;
 }
 
 .stage[data-kind='t20'] .banner {
-  padding: 12px 32px;
-  border-width: 3px;
+  padding: 16px 44px;
+  border-width: 3.5px;
 }
 
 .stage[data-kind='max180'] .banner {
-  padding: 14px 38px;
-  border-width: 3px;
+  padding: 18px 52px;
+  border-width: 3.5px;
   border-color: var(--fx-bright);
   box-shadow:
-    0 0 0 2px var(--fx-main),
-    0 0 42px var(--fx-glow),
-    0 14px 32px rgba(0, 0, 0, 0.72);
+    0 0 0 2.5px var(--fx-main),
+    0 0 54px var(--fx-glow),
+    0 18px 40px rgba(0, 0, 0, 0.78);
 }
 
 .stage[data-kind='bull'] .banner,
-.stage[data-kind='bullseye'] .banner {
+.stage[data-kind='bullseye'] .banner,
+.stage[data-kind='t20'] .banner,
+.stage[data-kind='max180'] .banner {
   animation-name: stampFollow;
 }
 
 .headline {
   display: block;
-  font-size: clamp(28px, 8vw, 40px);
+  font-size: clamp(40px, 11vw, 62px);
   font-weight: 900;
   letter-spacing: 0.04em;
-  line-height: 1.02;
+  line-height: 1;
   color: var(--fx-bright);
-  text-shadow: 0 2px 12px var(--fx-glow);
+  text-shadow: 0 3px 16px var(--fx-glow);
   transform: skewX(8deg);
 }
 
 .stage[data-kind='max180'] .headline {
-  font-size: clamp(38px, 11vw, 54px);
+  font-size: clamp(54px, 15vw, 84px);
 }
 
 .sub {
   display: block;
-  margin-top: 3px;
-  font-size: 12px;
+  margin-top: 5px;
+  font-size: clamp(13px, 3.2vw, 17px);
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -206,7 +239,7 @@
     transform: skewX(-8deg) scale(0.95);
   }
   24% {
-    transform: skewX(-8deg) scale(1.03);
+    transform: skewX(-8deg) scale(1.04);
   }
   78% {
     opacity: 1;
@@ -214,34 +247,34 @@
   }
   100% {
     opacity: 0;
-    transform: skewX(-8deg) translateY(-14px) scale(0.94);
+    transform: skewX(-8deg) translateY(-16px) scale(0.94);
   }
 }
 
-/* For Bull & Bullseye, the banner punches in right after the hero artwork lands. */
+/* Hero hits punch the banner in right as the featured artwork peaks. */
 @keyframes stampFollow {
   0% {
     opacity: 0;
-    transform: skewX(-8deg) translateY(14px) scale(0.8);
+    transform: skewX(-8deg) translateY(18px) scale(0.78);
   }
-  16% {
+  14% {
     opacity: 0;
-    transform: skewX(-8deg) translateY(14px) scale(0.85);
+    transform: skewX(-8deg) translateY(16px) scale(0.84);
   }
-  28% {
+  26% {
     opacity: 1;
-    transform: skewX(-8deg) translateY(0) scale(1.05);
+    transform: skewX(-8deg) translateY(0) scale(1.06);
   }
-  38% {
+  36% {
     transform: skewX(-8deg) translateY(0) scale(1);
   }
-  82% {
+  84% {
     opacity: 1;
     transform: skewX(-8deg) translateY(0) scale(1);
   }
   100% {
     opacity: 0;
-    transform: skewX(-8deg) translateY(-10px) scale(0.95);
+    transform: skewX(-8deg) translateY(-12px) scale(0.95);
   }
 }
 
@@ -251,11 +284,153 @@
   }
 }
 
-/* ===== Charging Bull (Outer Bull 25) ===== */
+/* ===== Default T20 & 180: Fireworks ===== */
+.fireworksScene {
+  position: relative;
+  width: clamp(280px, 82vw, 480px);
+  height: clamp(200px, 48vw, 300px);
+  margin-bottom: -18px;
+}
+
+.fireworkBurst {
+  position: absolute;
+  width: 0;
+  height: 0;
+  transform: scale(var(--fw-scale, 1));
+}
+
+.fireworkTrail {
+  position: absolute;
+  left: -2px;
+  top: 0;
+  width: 4px;
+  height: 76px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to bottom,
+    var(--fw-accent),
+    var(--fw-color),
+    transparent
+  );
+  opacity: 0;
+  animation: fwLaunch 0.34s var(--fw-delay, 0s) cubic-bezier(0.22, 1, 0.36, 1)
+    both;
+}
+
+.fireworkFlash {
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    #ffffff 0%,
+    var(--fw-accent) 45%,
+    transparent 75%
+  );
+  opacity: 0;
+  animation: fwFlash 0.48s calc(var(--fw-delay, 0s) + 0.2s) ease-out both;
+}
+
+.fireworkRing {
+  position: absolute;
+  left: -24px;
+  top: -24px;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  border: 2.5px solid var(--fw-color);
+  opacity: 0;
+  animation: fwRing 0.85s calc(var(--fw-delay, 0s) + 0.22s)
+    cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.fireworkRay {
+  position: absolute;
+  left: -10px;
+  top: -2.5px;
+  width: 20px;
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--fw-color), var(--fw-accent));
+  box-shadow:
+    0 0 10px var(--fw-color),
+    0 0 18px var(--fw-accent);
+  opacity: 0;
+  animation: fwBloom 1.15s calc(var(--fw-delay, 0s) + 0.22s)
+    cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes fwLaunch {
+  0% {
+    opacity: 0;
+    transform: translateY(110px) scaleY(1.2);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(34px) scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px) scaleY(0.3);
+  }
+}
+
+@keyframes fwFlash {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  28% {
+    opacity: 1;
+    transform: scale(1.9);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.8);
+  }
+}
+
+@keyframes fwRing {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(3.4);
+  }
+}
+
+@keyframes fwBloom {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(var(--rot)) scaleX(0.35);
+  }
+  16% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * 0.45), calc(var(--dy) * 0.45))
+      rotate(var(--rot)) scaleX(1.2);
+  }
+  65% {
+    opacity: 0.95;
+    transform: translate(var(--dx), calc(var(--dy) + 8px)) rotate(var(--rot))
+      scaleX(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * 1.12), calc(var(--dy) + 26px))
+      rotate(var(--rot)) scaleX(0.25);
+  }
+}
+
+/* ===== Default Bull (25): Charging Bull ===== */
 .bullScene {
   position: relative;
-  width: 210px;
-  height: 136px;
+  width: clamp(260px, 74vw, 400px);
+  height: clamp(190px, 50vw, 275px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -268,68 +443,69 @@
   height: 100%;
   color: #6ee7b7;
   opacity: 0;
-  animation: streaksBurst 1.65s ease-out forwards;
+  animation: streaksBurst var(--duration, 1900ms) ease-out forwards;
 }
 
 .bullFigure {
   position: relative;
-  width: 176px;
-  height: 126px;
-  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.7))
-    drop-shadow(0 0 18px rgba(34, 165, 92, 0.48));
-  animation: bullCharge 1.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  width: 86%;
+  height: 86%;
+  filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.74))
+    drop-shadow(0 0 26px rgba(34, 165, 92, 0.56));
+  animation: bullCharge var(--duration, 1900ms) cubic-bezier(0.22, 1, 0.36, 1)
+    forwards;
 }
 
 .steam {
-  animation: steamPuff 0.7s 0.32s ease-out both;
+  animation: steamPuff 0.75s 0.36s ease-out both;
 }
 
 .dust {
   position: absolute;
-  bottom: 12px;
-  width: 24px;
-  height: 14px;
+  bottom: 14px;
+  width: 38px;
+  height: 22px;
   border-radius: 999px;
-  background: rgba(167, 243, 208, 0.35);
-  filter: blur(2px);
+  background: rgba(167, 243, 208, 0.4);
+  filter: blur(3px);
   opacity: 0;
 }
 
 .dustLeft {
-  left: 38px;
-  animation: dustKickLeft 0.9s 0.14s ease-out forwards;
+  left: 16%;
+  animation: dustKickLeft 1s 0.14s ease-out forwards;
 }
 
 .dustRight {
-  right: 38px;
-  animation: dustKickRight 0.9s 0.14s ease-out forwards;
+  right: 16%;
+  animation: dustKickRight 1s 0.14s ease-out forwards;
 }
 
 @keyframes bullCharge {
   0% {
     opacity: 0;
-    transform: scale(0.24) translateY(24px);
+    transform: scale(0.2) translateY(36px);
   }
   14% {
     opacity: 1;
-    transform: scale(0.56) translateY(8px) rotate(-2deg);
+    transform: scale(0.56) translateY(10px) rotate(-2.5deg);
   }
   28% {
-    transform: scale(0.88) translateY(-4px) rotate(2deg);
+    transform: scale(0.92) translateY(-6px) rotate(2.5deg);
   }
   42% {
-    transform: scale(1.12) translateY(2px) rotate(-1.5deg);
+    transform: scale(1.16) translateY(3px) rotate(-1.5deg);
   }
   52% {
-    transform: scale(1.02) translateY(0) rotate(0deg);
+    transform: scale(1.04) translateY(0) rotate(0deg);
   }
-  80% {
+  82% {
     opacity: 1;
-    transform: scale(1.06) translateY(0);
+    transform: scale(1.1) translateY(0);
   }
   100% {
     opacity: 0;
-    transform: scale(1.28) translateY(-6px);
+    transform: scale(1.36) translateY(-8px);
   }
 }
 
@@ -339,44 +515,44 @@
     transform: scale(0.5);
   }
   25% {
-    opacity: 0.7;
-    transform: scale(1.05);
+    opacity: 0.75;
+    transform: scale(1.08);
   }
   55% {
-    opacity: 0.35;
-    transform: scale(1.25);
+    opacity: 0.38;
+    transform: scale(1.28);
   }
   100% {
     opacity: 0;
-    transform: scale(1.45);
+    transform: scale(1.5);
   }
 }
 
 @keyframes dustKickLeft {
   0% {
     opacity: 0;
-    transform: translate(12px, 0) scale(0.4);
+    transform: translate(16px, 0) scale(0.4);
   }
   30% {
-    opacity: 0.85;
+    opacity: 0.9;
   }
   100% {
     opacity: 0;
-    transform: translate(-36px, -10px) scale(1.7);
+    transform: translate(-56px, -16px) scale(2);
   }
 }
 
 @keyframes dustKickRight {
   0% {
     opacity: 0;
-    transform: translate(-12px, 0) scale(0.4);
+    transform: translate(-16px, 0) scale(0.4);
   }
   30% {
-    opacity: 0.85;
+    opacity: 0.9;
   }
   100% {
     opacity: 0;
-    transform: translate(36px, -10px) scale(1.7);
+    transform: translate(56px, -16px) scale(2);
   }
 }
 
@@ -386,71 +562,73 @@
     transform: scale(0.4);
   }
   40% {
-    opacity: 0.85;
-    transform: scale(1.25);
+    opacity: 0.9;
+    transform: scale(1.35);
   }
   100% {
     opacity: 0;
-    transform: scale(1.8);
+    transform: scale(1.9);
   }
 }
 
-/* ===== Dart Hitting Center (Bullseye 50) ===== */
+/* ===== Default Bullseye (50): Dart Hitting Center ===== */
 .bullseyeScene {
   position: relative;
-  width: 156px;
-  height: 156px;
+  width: clamp(220px, 62vw, 320px);
+  height: clamp(220px, 62vw, 320px);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .targetSvg {
-  width: 144px;
-  height: 144px;
-  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.72))
-    drop-shadow(0 0 20px rgba(229, 72, 77, 0.45));
-  animation: targetImpact 1.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  width: 92%;
+  height: 92%;
+  filter: drop-shadow(0 14px 30px rgba(0, 0, 0, 0.76))
+    drop-shadow(0 0 28px rgba(229, 72, 77, 0.52));
+  animation: targetImpact var(--duration, 1900ms) cubic-bezier(0.22, 1, 0.36, 1)
+    forwards;
 }
 
 .impactRing {
   position: absolute;
-  width: 34px;
-  height: 34px;
+  width: 52px;
+  height: 52px;
   border-radius: 999px;
-  border: 3px solid #fef08a;
+  border: 4px solid #fef08a;
   opacity: 0;
-  animation: bullseyeShock 0.75s 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: bullseyeShock 0.85s 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .flyingDart {
   position: absolute;
   inset: 0;
-  width: 156px;
-  height: 156px;
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6));
-  animation: dartStrike 1.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.65));
+  animation: dartStrike var(--duration, 1900ms) cubic-bezier(0.22, 1, 0.36, 1)
+    forwards;
 }
 
 @keyframes targetImpact {
   0% {
     opacity: 0;
-    transform: scale(0.75);
+    transform: scale(0.72);
   }
   14% {
     opacity: 1;
     transform: scale(1);
   }
   20% {
-    transform: scale(0.93);
+    transform: scale(0.91);
   }
   27% {
-    transform: scale(1.06);
+    transform: scale(1.08);
   }
   34% {
     transform: scale(1);
   }
-  82% {
+  84% {
     opacity: 1;
     transform: scale(1);
   }
@@ -463,48 +641,434 @@
 @keyframes dartStrike {
   0% {
     opacity: 0;
-    transform: translate(120px, -96px) scale(1.35) rotate(8deg);
+    transform: translate(180px, -144px) scale(1.42) rotate(9deg);
   }
   12% {
     opacity: 1;
-    transform: translate(58px, -46px) scale(1.18) rotate(3deg);
+    transform: translate(84px, -68px) scale(1.2) rotate(4deg);
   }
   20% {
     opacity: 1;
     transform: translate(0, 0) scale(1) rotate(0deg);
   }
   25% {
-    transform: translate(-2px, 2px) scale(0.98) rotate(-4deg);
+    transform: translate(-3px, 3px) scale(0.97) rotate(-5deg);
   }
   30% {
-    transform: translate(1px, -1px) scale(1) rotate(2.5deg);
+    transform: translate(2px, -2px) scale(1) rotate(3deg);
   }
   35% {
     transform: translate(0, 0) scale(1) rotate(0deg);
   }
-  82% {
+  84% {
     opacity: 1;
     transform: translate(0, 0) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(0, -6px) scale(0.94);
+    transform: translate(0, -8px) scale(0.94);
   }
 }
 
 @keyframes bullseyeShock {
   0% {
-    opacity: 0.95;
-    transform: scale(0.5);
+    opacity: 0.96;
+    transform: scale(0.45);
   }
   100% {
     opacity: 0;
-    transform: scale(4.2);
+    transform: scale(4.8);
   }
 }
 
-/* ===== Reduced motion: calm badge fade, no flying/charging/explosions ===== */
+/* ===== Christmas Bullseye (50): Dart Hitting Red Ornament ===== */
+.ornamentScene {
+  position: relative;
+  width: clamp(220px, 62vw, 320px);
+  height: clamp(240px, 66vw, 345px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ornamentSvg {
+  width: 96%;
+  height: 96%;
+  transform-origin: 50% 6%;
+  filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.72))
+    drop-shadow(0 0 28px rgba(225, 29, 72, 0.56));
+  animation: ornamentSwing var(--duration, 1900ms)
+    cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ornamentStarFlash {
+  transform-origin: 90px 116px;
+  opacity: 0;
+  animation: ornamentFlash 0.75s 0.28s ease-out forwards;
+}
+
+.ornamentImpactRing {
+  position: absolute;
+  top: 58%;
+  left: 50%;
+  width: 56px;
+  height: 56px;
+  margin-left: -28px;
+  margin-top: -28px;
+  border-radius: 999px;
+  border: 4px solid #fde047;
+  opacity: 0;
+  animation: bullseyeShock 0.85s 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ornamentDart {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.65));
+  animation: dartStrike var(--duration, 1900ms) cubic-bezier(0.22, 1, 0.36, 1)
+    forwards;
+}
+
+@keyframes ornamentSwing {
+  0% {
+    opacity: 0;
+    transform: scale(0.75) rotate(0deg);
+  }
+  14% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+  21% {
+    transform: scale(0.95) rotate(-12deg);
+  }
+  31% {
+    transform: scale(1.04) rotate(8deg);
+  }
+  42% {
+    transform: scale(1) rotate(-4deg);
+  }
+  54% {
+    transform: scale(1) rotate(2deg);
+  }
+  66% {
+    transform: scale(1) rotate(0deg);
+  }
+  84% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.93) rotate(0deg);
+  }
+}
+
+@keyframes ornamentFlash {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) rotate(0deg);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1.35) rotate(18deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.1) rotate(45deg);
+  }
+}
+
+/* ===== Christmas Bull (25): Christmas Tree & Lights Turning On ===== */
+.treeScene {
+  position: relative;
+  width: clamp(235px, 66vw, 340px);
+  height: clamp(240px, 66vw, 345px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.treeSvg {
+  width: 96%;
+  height: 96%;
+  filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.72));
+  animation: treePop var(--duration, 1900ms) cubic-bezier(0.22, 1, 0.36, 1)
+    forwards;
+}
+
+.treeAura {
+  opacity: 0;
+  animation: treeGlowOn 1.4s 0.45s ease-out forwards;
+}
+
+.treeBulb {
+  opacity: 0.16;
+  animation: bulbSwitchOn 0.9s var(--bulb-delay, 0.25s) ease-out forwards;
+}
+
+.treeBulbHalo {
+  opacity: 0;
+  animation: bulbHaloPulse 0.9s var(--bulb-delay, 0.25s) ease-out forwards;
+}
+
+.treeStar {
+  transform-origin: 100px 26px;
+  opacity: 0.25;
+  animation: starIgnite 1.1s 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.treeStarGlow {
+  opacity: 0;
+  animation: starGlowPulse 1.1s 0.72s ease-out forwards;
+}
+
+@keyframes treePop {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) scale(0.74);
+  }
+  16% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.03);
+  }
+  24% {
+    transform: translateY(0) scale(1);
+  }
+  84% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.95);
+  }
+}
+
+@keyframes treeGlowOn {
+  0% {
+    opacity: 0;
+  }
+  45% {
+    opacity: 0.24;
+  }
+  100% {
+    opacity: 0.16;
+  }
+}
+
+@keyframes bulbSwitchOn {
+  0% {
+    opacity: 0.16;
+  }
+  30% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes bulbHaloPulse {
+  0% {
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.45;
+  }
+  70% {
+    opacity: 0.26;
+  }
+  100% {
+    opacity: 0.38;
+  }
+}
+
+@keyframes starIgnite {
+  0% {
+    opacity: 0.25;
+    transform: scale(0.75) rotate(-18deg);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.32) rotate(8deg);
+  }
+  58% {
+    transform: scale(1.05) rotate(0deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.12) rotate(0deg);
+  }
+}
+
+@keyframes starGlowPulse {
+  0% {
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.46;
+  }
+  100% {
+    opacity: 0.24;
+  }
+}
+
+/* ===== Christmas T20 & 180: Gift Opening & Confetti Flowing Out ===== */
+.giftScene {
+  position: relative;
+  width: clamp(260px, 74vw, 400px);
+  height: clamp(230px, 62vw, 330px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.giftGlow {
+  position: absolute;
+  bottom: 72px;
+  width: 150px;
+  height: 150px;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    rgba(253, 224, 71, 0.85) 0%,
+    rgba(245, 197, 66, 0.3) 45%,
+    transparent 74%
+  );
+  opacity: 0;
+  animation: giftLightBeam 1.2s 0.22s ease-out forwards;
+}
+
+.confettiOrigin {
+  position: absolute;
+  bottom: 48%;
+  left: 50%;
+  width: 0;
+  height: 0;
+}
+
+.confettiPiece {
+  position: absolute;
+  left: -5px;
+  top: -5px;
+  border-radius: 2.5px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  animation: confettiFlow 1.45s var(--delay, 0.24s)
+    cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.giftSvg {
+  position: relative;
+  width: clamp(200px, 56vw, 290px);
+  height: clamp(185px, 52vw, 268px);
+  filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.72));
+  animation: giftBounce var(--duration, 1900ms) cubic-bezier(0.22, 1, 0.36, 1)
+    forwards;
+}
+
+.giftLid {
+  transform-origin: 42px 74px;
+  animation: lidPopOpen var(--duration, 1900ms) cubic-bezier(0.22, 1, 0.36, 1)
+    forwards;
+}
+
+@keyframes giftBounce {
+  0% {
+    opacity: 0;
+    transform: translateY(34px) scale(0.68);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.04, 0.96);
+  }
+  18% {
+    transform: translateY(4px) scale(1.08, 0.9);
+  }
+  26% {
+    transform: translateY(-4px) scale(0.96, 1.05);
+  }
+  34% {
+    transform: translateY(0) scale(1, 1);
+  }
+  84% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.94);
+  }
+}
+
+@keyframes lidPopOpen {
+  0%,
+  18% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  30% {
+    transform: translate(-18px, -52px) rotate(-32deg);
+  }
+  42% {
+    transform: translate(-14px, -44px) rotate(-25deg);
+  }
+  84% {
+    transform: translate(-16px, -46px) rotate(-27deg);
+  }
+  100% {
+    transform: translate(-20px, -52px) rotate(-30deg);
+  }
+}
+
+@keyframes giftLightBeam {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  26% {
+    opacity: 0.95;
+    transform: scale(1.45);
+  }
+  75% {
+    opacity: 0.45;
+    transform: scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+@keyframes confettiFlow {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0deg) scale(0.5);
+  }
+  14% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * 0.42), var(--peak-y))
+      rotate(calc(var(--rot) * 0.4)) scale(1.15);
+  }
+  58% {
+    opacity: 1;
+    transform: translate(var(--dx), calc(var(--peak-y) * 0.35))
+      rotate(calc(var(--rot) * 0.8)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * 1.15), var(--end-y))
+      rotate(var(--rot)) scale(0.75);
+  }
+}
+
+/* ===== Reduced motion: calm reveal with gentle opacity fade ===== */
 @media (prefers-reduced-motion: reduce) {
+  .stage::before,
   .ring,
   .ringSecondary,
   .ringTertiary,
@@ -512,15 +1076,24 @@
   .bullStreaks,
   .dust,
   .steam,
-  .impactRing {
+  .impactRing,
+  .ornamentImpactRing,
+  .ornamentStarFlash,
+  .fireworkTrail,
+  .fireworkFlash,
+  .fireworkRing,
+  .confettiPiece,
+  .giftGlow {
     display: none;
   }
 
   .banner,
   .stage[data-kind='bull'] .banner,
-  .stage[data-kind='bullseye'] .banner {
+  .stage[data-kind='bullseye'] .banner,
+  .stage[data-kind='t20'] .banner,
+  .stage[data-kind='max180'] .banner {
     transform: none;
-    animation: gentleFade var(--duration, 1150ms) ease forwards;
+    animation: gentleFade var(--duration, 1300ms) ease forwards;
   }
 
   .banner::after {
@@ -534,8 +1107,35 @@
 
   .bullFigure,
   .targetSvg,
-  .flyingDart {
-    animation: gentleFade var(--duration, 1600ms) ease forwards;
+  .flyingDart,
+  .ornamentSvg,
+  .ornamentDart,
+  .treeSvg,
+  .giftSvg {
+    animation: gentleFade var(--duration, 1850ms) ease forwards;
+  }
+
+  .treeBulb,
+  .treeStar {
+    opacity: 1;
+    animation: none;
+  }
+
+  .treeBulbHalo,
+  .treeStarGlow {
+    opacity: 0.35;
+    animation: none;
+  }
+
+  .giftLid {
+    transform: translate(-14px, -42px) rotate(-25deg);
+    animation: none;
+  }
+
+  .fireworkRay {
+    opacity: 0.9;
+    transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scaleX(0.8);
+    animation: gentleFade var(--duration, 1850ms) ease forwards;
   }
 }
 
