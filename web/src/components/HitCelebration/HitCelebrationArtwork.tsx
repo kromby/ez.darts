@@ -21,11 +21,11 @@ type FireworkRay = {
 function buildFireworkRays(count: number, radius: number): FireworkRay[] {
   return Array.from({ length: count }, (_, index) => {
     const angle = (index / count) * Math.PI * 2
-    const r = index % 2 === 0 ? radius : Math.round(radius * 0.72)
+    const distance = index % 2 === 0 ? radius : Math.round(radius * 0.72)
     return {
-      id: `ray-${Math.round((angle * 180) / Math.PI)}-${r}`,
-      dx: Math.round(Math.cos(angle) * r),
-      dy: Math.round(Math.sin(angle) * r),
+      id: `ray-${Math.round((angle * 180) / Math.PI)}-${distance}`,
+      dx: Math.round(Math.cos(angle) * distance),
+      dy: Math.round(Math.sin(angle) * distance),
       angle: Math.round((angle * 180) / Math.PI),
     }
   })
