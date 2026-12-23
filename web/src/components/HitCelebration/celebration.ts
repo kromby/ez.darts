@@ -24,11 +24,11 @@ export type Celebration = {
 export type CelebrationMatch = Omit<Celebration, 'id'>
 
 const DURATIONS: Record<CelebrationKind, number> = {
-  triple: 1150,
-  t20: 1450,
-  max180: 1850,
-  bull: 1650,
-  bullseye: 1700,
+  triple: 1300,
+  t20: 1900,
+  max180: 2250,
+  bull: 1900,
+  bullseye: 1900,
 }
 
 function isT20(dart: Dart): boolean {

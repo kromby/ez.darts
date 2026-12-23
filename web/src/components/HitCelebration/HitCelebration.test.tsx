@@ -1,11 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { dart } from '../../engine/dart'
 import type { PlayerSlot, ThrownDart } from '../../engine/game'
 import { createGameRecord } from '../../engine/runner'
 import { x01, type X01Options } from '../../games/x01/x01'
 import i18n from '../../i18n'
 import { d } from '../../test/play'
+import { setTheme } from '../../theme/theme'
 import GameShell from '../GameShell/GameShell'
 import HitCelebration from './HitCelebration'
 
@@ -14,6 +15,8 @@ const names: Record<string, string> = {
   oli: 'Óli',
   'computer-hard-1': 'Tölva (erfið)',
 }
+
+const summerDate = new Date(2026, 6, 15)
 
 function renderGame(
   options: Partial<X01Options> = {},
@@ -52,8 +55,13 @@ const pad = (name: string) => screen.getByRole('button', { name })
 const click = (button: HTMLElement) => fireEvent.click(button)
 
 describe('HitCelebration', () => {
+  beforeEach(() => {
+    setTheme('default', summerDate)
+  })
+
   afterEach(async () => {
     vi.useRealTimers()
+    setTheme('default', summerDate)
     await i18n.changeLanguage('is')
   })
 
@@ -70,7 +78,7 @@ describe('HitCelebration', () => {
           kind: 'bullseye',
           dart: dart(25, 2),
           points: 50,
-          durationMs: 1700,
+          durationMs: 1900,
         }}
       />,
     )
@@ -92,12 +100,112 @@ describe('HitCelebration', () => {
           kind: 'bull',
           dart: dart(25, 1),
           points: 25,
-          durationMs: 1650,
+          durationMs: 1900,
         }}
       />,
     )
     expect(screen.getByTestId('hit-celebration')).toHaveTextContent('Bull!')
     expect(screen.getByTestId('hit-celebration')).toHaveTextContent('25')
+  })
+
+  it('renders regular hero artwork in default theme (fireworks, charging bull, bullseye dart)', () => {
+    const { rerender } = render(
+      <HitCelebration
+        celebration={{
+          id: 1,
+          kind: 't20',
+          dart: dart(20, 3),
+          points: 60,
+          durationMs: 1900,
+        }}
+      />,
+    )
+    expect(
+      screen.getByTestId('hit-celebration').querySelector('[data-artwork]'),
+    ).toHaveAttribute('data-artwork', 'fireworks')
+
+    rerender(
+      <HitCelebration
+        celebration={{
+          id: 2,
+          kind: 'bull',
+          dart: dart(25, 1),
+          points: 25,
+          durationMs: 1900,
+        }}
+      />,
+    )
+    expect(
+      screen.getByTestId('hit-celebration').querySelector('[data-artwork]'),
+    ).toHaveAttribute('data-artwork', 'charging-bull')
+
+    rerender(
+      <HitCelebration
+        celebration={{
+          id: 3,
+          kind: 'bullseye',
+          dart: dart(25, 2),
+          points: 50,
+          durationMs: 1900,
+        }}
+      />,
+    )
+    expect(
+      screen.getByTestId('hit-celebration').querySelector('[data-artwork]'),
+    ).toHaveAttribute('data-artwork', 'bullseye-dart')
+  })
+
+  it('switches to Christmas artwork (gift box, tree lights, red ornament) when Christmas theme is active', () => {
+    setTheme('christmas', summerDate)
+
+    const { rerender } = render(
+      <HitCelebration
+        celebration={{
+          id: 1,
+          kind: 't20',
+          dart: dart(20, 3),
+          points: 60,
+          durationMs: 1900,
+        }}
+      />,
+    )
+    expect(screen.getByTestId('hit-celebration')).toHaveAttribute(
+      'data-theme',
+      'christmas',
+    )
+    expect(
+      screen.getByTestId('hit-celebration').querySelector('[data-artwork]'),
+    ).toHaveAttribute('data-artwork', 'christmas-gift')
+
+    rerender(
+      <HitCelebration
+        celebration={{
+          id: 2,
+          kind: 'bull',
+          dart: dart(25, 1),
+          points: 25,
+          durationMs: 1900,
+        }}
+      />,
+    )
+    expect(
+      screen.getByTestId('hit-celebration').querySelector('[data-artwork]'),
+    ).toHaveAttribute('data-artwork', 'christmas-tree')
+
+    rerender(
+      <HitCelebration
+        celebration={{
+          id: 3,
+          kind: 'bullseye',
+          dart: dart(25, 2),
+          points: 50,
+          durationMs: 1900,
+        }}
+      />,
+    )
+    expect(
+      screen.getByTestId('hit-celebration').querySelector('[data-artwork]'),
+    ).toHaveAttribute('data-artwork', 'christmas-ornament')
   })
 
   it('celebrates triples, T20, 180, bull and bullseye in GameShell and auto-clears', async () => {
@@ -125,7 +233,7 @@ describe('HitCelebration', () => {
 
     // Auto-clears after duration
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(1200)
+      await vi.advanceTimersByTimeAsync(1350)
     })
     expect(screen.queryByTestId('hit-celebration')).not.toBeInTheDocument()
 
@@ -134,7 +242,10 @@ describe('HitCelebration', () => {
     const bull = screen.getByTestId('hit-celebration')
     expect(bull).toHaveAttribute('data-kind', 'bull')
     expect(bull).toHaveTextContent('Miðja!')
-    expect(bull.querySelectorAll('svg').length).toBeGreaterThanOrEqual(2)
+    expect(bull.querySelector('[data-artwork]')).toHaveAttribute(
+      'data-artwork',
+      'charging-bull',
+    )
 
     // Next player (Óli) hits 180: T20 -> T20 -> 180!
     click(pad('Þrefalt'))
@@ -143,6 +254,9 @@ describe('HitCelebration', () => {
       'data-kind',
       't20',
     )
+    expect(
+      screen.getByTestId('hit-celebration').querySelector('[data-artwork]'),
+    ).toHaveAttribute('data-artwork', 'fireworks')
 
     click(pad('Þrefalt'))
     click(pad('Þrefalt 20'))

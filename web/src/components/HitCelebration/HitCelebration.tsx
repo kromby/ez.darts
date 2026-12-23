@@ -1,9 +1,16 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useTheme } from '../../theme/useTheme'
 import type { Celebration } from './celebration'
+import {
+  ChristmasGiftConfettiArtwork,
+  ChristmasOrnamentHitArtwork,
+  ChristmasTreeLightsArtwork,
+} from './ChristmasCelebrationArtwork'
 import {
   BullseyeHitArtwork,
   ChargingBullArtwork,
+  FireworksArtwork,
 } from './HitCelebrationArtwork'
 import styles from './HitCelebration.module.css'
 
@@ -34,10 +41,10 @@ function buildSparks(
   })
 }
 
-const HIGH_TRIPLE_SPARKS = buildSparks(6, 56, 78)
-const T20_SPARKS = buildSparks(10, 68, 98)
-const BULLSEYE_SPARKS = buildSparks(10, 66, 96, 0.26)
-const MAX_180_SPARKS = buildSparks(14, 82, 124)
+const HIGH_TRIPLE_SPARKS = buildSparks(8, 84, 118)
+const T20_SPARKS = buildSparks(12, 104, 152)
+const BULLSEYE_SPARKS = buildSparks(12, 102, 150, 0.26)
+const MAX_180_SPARKS = buildSparks(16, 120, 184)
 
 function sparksFor(celebration: Celebration): readonly Spark[] {
   switch (celebration.kind) {
@@ -54,17 +61,52 @@ function sparksFor(celebration: Celebration): readonly Spark[] {
   }
 }
 
+function artworkFor(celebration: Celebration, isChristmas: boolean): ReactNode {
+  switch (celebration.kind) {
+    case 't20':
+      return isChristmas ? (
+        <ChristmasGiftConfettiArtwork />
+      ) : (
+        <FireworksArtwork />
+      )
+    case 'max180':
+      return isChristmas ? (
+        <ChristmasGiftConfettiArtwork grand />
+      ) : (
+        <FireworksArtwork grand />
+      )
+    case 'bull':
+      return isChristmas ? (
+        <ChristmasTreeLightsArtwork />
+      ) : (
+        <ChargingBullArtwork />
+      )
+    case 'bullseye':
+      return isChristmas ? (
+        <ChristmasOrnamentHitArtwork />
+      ) : (
+        <BullseyeHitArtwork />
+      )
+    default:
+      return null
+  }
+}
+
 /**
  * Non-blocking broadcast-style celebration overlay for triples, T20, 180,
- * outer bull (charging bull) and bullseye (dart hitting the center).
+ * outer bull and bullseye. Switches to festive seasonal artwork when the
+ * Pine & Holly Christmas theme is active.
  */
 function HitCelebration({ celebration }: { celebration: Celebration | null }) {
   const { t } = useTranslation()
+  const theme = useTheme()
 
   if (!celebration) return null
 
   const { kind, dart, points, high, durationMs } = celebration
+  const isChristmas = theme === 'christmas'
   const sparks = sparksFor(celebration)
+  const artwork = artworkFor(celebration, isChristmas)
 
   let headline: string
   let subtitle: string
@@ -103,6 +145,7 @@ function HitCelebration({ celebration }: { celebration: Celebration | null }) {
       className={styles.overlay}
       data-testid="hit-celebration"
       data-kind={kind}
+      data-theme={theme}
       data-high={high ? 'true' : undefined}
     >
       <span className="sr-only" aria-live="polite">
@@ -140,8 +183,7 @@ function HitCelebration({ celebration }: { celebration: Celebration | null }) {
           />
         ))}
 
-        {kind === 'bull' && <ChargingBullArtwork />}
-        {kind === 'bullseye' && <BullseyeHitArtwork />}
+        {artwork}
 
         <div className={styles.banner}>
           <span className={styles.headline}>{headline}</span>
