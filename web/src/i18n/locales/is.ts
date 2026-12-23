@@ -169,6 +169,16 @@ const is = {
     dartSlot: 'Píla {{number}}',
     placeLong: '{{place}}. sæti',
   },
+  celebration: {
+    triple: 'Þrefalt {{segment}} · {{points}}',
+    t20: 'Þrefalt 20! · {{points}}',
+    max180: 'Hámark!',
+    spokenMax180: '180! Hámark!',
+    bull: 'Miðja!',
+    spokenBull: 'Miðja! {{points}}',
+    bullseye: 'Tvöföld miðja!',
+    spokenBullseye: 'Tvöföld miðja! {{points}}',
+  },
   x01: {
     inRules: {
       double: 'Tvöfalt inn',

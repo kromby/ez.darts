@@ -4,6 +4,8 @@ import { parseComputer, throwAt, undoCount } from '../../engine/computer'
 import { dart } from '../../engine/dart'
 import type { GameModule, GameRecord, PlayerId } from '../../engine/game'
 import DartPad from '../DartPad/DartPad'
+import HitCelebration from '../HitCelebration/HitCelebration'
+import { useHitCelebration } from '../HitCelebration/useHitCelebration'
 import GameMenu from './GameMenu'
 import Results from './Results'
 import { useGameRunner } from './useGameRunner'
@@ -50,6 +52,7 @@ function GameShell<TOptions, TState>({
 }: Props<TOptions, TState>) {
   const { t } = useTranslation()
   const { runner, record, state } = useGameRunner(module, initial)
+  const celebration = useHitCelebration(record.darts)
   // The latest callback, so a new function from the parent doesn't save
   // the same record again.
   const onRecordRef = useRef(onRecord)
@@ -80,55 +83,56 @@ function GameShell<TOptions, TState>({
   const undo = () => runner.undo(undoDarts)
   const { Scoreboard, Status } = module
 
-  if (record.result) {
-    return (
-      <Results
-        module={module}
-        state={state}
-        record={record}
-        result={record.result}
-        playerName={playerName}
-        onPlayAgain={onPlayAgain}
-        onUndo={undo}
-        onExit={() => onExit(record)}
-      />
-    )
-  }
-
   return (
-    <div className={styles.shell}>
-      <div className={styles.state}>
-        <header className={styles.bar}>
-          <h2 className={styles.status}>
-            {Status ? (
-              <Status state={state} playerName={playerName} />
-            ) : (
-              module.id
-            )}
-          </h2>
-          <GameMenu onQuit={() => onExit(record)} />
-        </header>
-        <Scoreboard
+    <>
+      {record.result ? (
+        <Results
+          module={module}
           state={state}
+          record={record}
+          result={record.result}
           playerName={playerName}
-          playerColor={playerColor}
-          hint={module.hint ? module.hint(state) : undefined}
-        />
-      </div>
-      <div className={styles.pad}>
-        <p className={styles.computerTurn} aria-live="polite">
-          {thrower !== null &&
-            computer &&
-            t('computer.throwing', { name: playerName(thrower) })}
-        </p>
-        <DartPad
-          onDart={(thrown) => runner.throwDart(thrown)}
+          onPlayAgain={onPlayAgain}
           onUndo={undo}
-          canUndo={undoDarts > 0}
-          locked={computer !== null}
+          onExit={() => onExit(record)}
         />
-      </div>
-    </div>
+      ) : (
+        <div className={styles.shell}>
+          <div className={styles.state}>
+            <header className={styles.bar}>
+              <h2 className={styles.status}>
+                {Status ? (
+                  <Status state={state} playerName={playerName} />
+                ) : (
+                  module.id
+                )}
+              </h2>
+              <GameMenu onQuit={() => onExit(record)} />
+            </header>
+            <Scoreboard
+              state={state}
+              playerName={playerName}
+              playerColor={playerColor}
+              hint={module.hint ? module.hint(state) : undefined}
+            />
+          </div>
+          <div className={styles.pad}>
+            <p className={styles.computerTurn} aria-live="polite">
+              {thrower !== null &&
+                computer &&
+                t('computer.throwing', { name: playerName(thrower) })}
+            </p>
+            <DartPad
+              onDart={(thrown) => runner.throwDart(thrown)}
+              onUndo={undo}
+              canUndo={undoDarts > 0}
+              locked={computer !== null}
+            />
+          </div>
+        </div>
+      )}
+      <HitCelebration celebration={celebration} />
+    </>
   )
 }
 
