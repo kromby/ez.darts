@@ -139,6 +139,12 @@ Computer players get no stats rows of their own. A computer is a game slot named
 
 Player selection always offers a computer at three levels: easy, medium or hard. It works in every game and in teams. Each game module says where the computer should aim (`aim` in `GameModule`: a checkout or T20 in x01, the best open number in Cricket, the next number in Around the World, its own or the weakest player's double in Killer, the next number round the board in Hare and Hounds). A shared thrower in `web/src/engine/computer.ts` then scatters the dart around that point on a board model, more widely the easier the level. Its darts go into the dart log like anyone's, so replay, resume and undo need no special case. Undo goes back to the last person's dart, taking the computer's darts after it too.
 
+### Saga (Þjóðsaga)
+
+A co-operative adventure in `web/src/games/saga/`: the party meets foes from Icelandic folklore and ends with the dragon who guards the East. Two darts attack and the third defends; at a fork, the left or right half of the board picks the path. The foes are drawn when the game starts (Grýla only at Christmas), so replay, resume and undo work as in every game. All the numbers for how hard and how long it is are in `tuning.ts`, and `balance.test.ts` plays seeded games with easy computers to check them.
+
+A game played together sets `"party": true` in its config, which records everyone as one team, so the stats count the game but no match or win. Its module gives an `Ending` for the results in place of a winner.
+
 ### Sign-in
 
 One email-and-password account per household. Accounts live in the `Users` table, sessions in `Sessions` and failed sign-ins in `LoginAttempts`.

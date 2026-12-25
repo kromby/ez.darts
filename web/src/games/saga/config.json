@@ -1,0 +1,64 @@
+{
+  "id": "saga",
+  "version": 1,
+  "name": { "is": "Þjóðsaga", "en": "Saga" },
+  "teams": false,
+  "party": true,
+  "options": [
+    {
+      "key": "minutes",
+      "type": "choice",
+      "label": { "is": "Lengd ferðar", "en": "Length of the journey" },
+      "values": [
+        { "value": 5, "label": { "is": "5 mín.", "en": "5 min" } },
+        { "value": 15, "label": { "is": "15 mín.", "en": "15 min" } },
+        { "value": 30, "label": { "is": "30 mín.", "en": "30 min" } }
+      ],
+      "default": 15
+    },
+    {
+      "key": "falling",
+      "type": "choice",
+      "label": { "is": "Þegar hetja fellur", "en": "When a hero falls" },
+      "values": [
+        {
+          "value": "draugur",
+          "label": { "is": "Rís sem draugur", "en": "Rises as a draugur" }
+        },
+        {
+          "value": "revive",
+          "label": {
+            "is": "Úr leik þar til hún er lífguð við",
+            "en": "Out until revived"
+          }
+        },
+        {
+          "value": "gone",
+          "label": { "is": "Úr leik fyrir fullt og allt", "en": "Out for good" }
+        }
+      ],
+      "default": "draugur"
+    }
+  ],
+  "playerOptions": [
+    {
+      "key": "role",
+      "type": "choice",
+      "label": { "is": "Hlutverk", "en": "Role" },
+      "values": [
+        {
+          "value": "berserker",
+          "label": { "is": "Berserkur", "en": "Berserker" }
+        },
+        { "value": "healer", "label": { "is": "Græðari", "en": "Healer" } },
+        {
+          "value": "shield",
+          "label": { "is": "Skjaldberi", "en": "Shield-bearer" }
+        },
+        { "value": "wizard", "label": { "is": "Galdramaður", "en": "Wizard" } }
+      ],
+      "default": "berserker"
+    }
+  ],
+  "presets": []
+}

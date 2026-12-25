@@ -66,6 +66,16 @@ export interface GameModule<TOptions, TState> {
   Status?: ComponentType<ScoreboardProps<TState>>
   /** A player's key numbers on the results screen. */
   PlayerSummary?: ComponentType<PlayerSummaryProps<TState>>
+  /**
+   * How the game ended, with its own focusable `h2`, for games the players win or
+   * lose together. The results show it instead of a winner and places.
+   */
+  Ending?: ComponentType<{ state: TState }>
+  /**
+   * Extra milliseconds before a computer throws, when there is something
+   * on screen to read first.
+   */
+  readingTime?(state: TState): number
   hint?(state: TState): string | null
   /**
    * Where a computer player should aim its next dart, e.g. T20 or the

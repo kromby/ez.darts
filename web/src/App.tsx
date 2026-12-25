@@ -259,6 +259,9 @@ function App({ store, notice, account }: Props) {
                     slots: slots.map((slot) => ({
                       // Teams only for games that have them.
                       ...(config.teams ? slot : { playerId: slot.playerId }),
+                      // Playing together makes everyone one team, so the
+                      // stats count no winner among them.
+                      ...(config.party && { teamId: 'party' }),
                       options: result.playerOptions[slot.playerId],
                     })),
                     configVersion: config.version,

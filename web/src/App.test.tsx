@@ -191,6 +191,30 @@ describe('App', () => {
 })
 
 describe('App storage', () => {
+  it('sets out on a saga as one party, each with a role', async () => {
+    mockHealth('ok')
+    const user = userEvent.setup()
+    const store = createMemoryStore()
+
+    await renderApp(store)
+    await user.type(screen.getByLabelText('Nýr leikmaður'), 'Anna{Enter}')
+    await user.type(screen.getByLabelText('Nýr leikmaður'), 'Óli{Enter}')
+    await user.click(screen.getByRole('button', { name: 'Áfram' }))
+    await user.click(screen.getByRole('button', { name: 'Þjóðsaga' }))
+    await user.click(screen.getAllByRole('radio', { name: 'Græðari' })[1])
+    await user.click(screen.getByRole('button', { name: 'Byrja leik' }))
+
+    expect(
+      screen.getByRole('heading', { name: 'Vættur 1 af 3 · Vegamót' }),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Einfalt 11' }))
+    const saved = await store.games.unfinished()
+    expect(saved?.slots).toMatchObject([
+      { teamId: 'party', options: { role: 'berserker' } },
+      { teamId: 'party', options: { role: 'healer' } },
+    ])
+  })
+
   it('remembers players and the last choices on this device', async () => {
     mockHealth('ok')
     const user = userEvent.setup()

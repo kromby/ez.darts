@@ -155,6 +155,7 @@ const is = {
     minutes_one: '{{count}} mínúta',
     minutes_other: '{{count}} mínútur',
     standings: 'Úrslit',
+    party: 'Hetjurnar',
     place: '{{place}}.',
     playAgain: 'Spila aftur',
     undoLast: 'Afturkalla síðustu pílu',
@@ -339,6 +340,142 @@ const is = {
       escaped: '{{name}} slapp!',
     },
   },
+  saga: {
+    status: 'Vættur {{number}} af {{total}}',
+    crossroads: 'Vegamót',
+    // What to throw for, on the thrower's card.
+    tips: {
+      berserker: '16+ særir fast – þú þarft bara 11+',
+      healer: '16+ særir fast, 1–10 græðir vini',
+      shield: '16+ særir fast. Full vörn hlífir næsta vini',
+      wizard: '16+ særir fast. Tvöfalt, þrefalt og miðja: galdur!',
+      draugur: 'Öll þrjú köstin eru árás',
+      revive: 'Tvöfalt eða miðja vekur: {{name}}',
+      defend: '{{from}}+ eða miðja ver alveg',
+      fire: '16+ eða miðja ver helminginn',
+    },
+    attack: 'Sókn',
+    defend: 'Vörn',
+    health: 'Líf',
+    damage: 'Skaði',
+    healed: 'Græddi',
+    role: 'Hlutverk',
+    roles: {
+      berserker: 'Berserkur',
+      healer: 'Græðari',
+      shield: 'Skjaldberi',
+      wizard: 'Galdramaður',
+    },
+    draugur: 'Draugur',
+    fallen: 'Fallin hetja',
+    sacked: 'Í poka',
+    strength: 'Högg',
+    foeHealth: 'Líf: {{health}} af {{max}}',
+    journey: 'Leiðin: {{number}} af {{total}}',
+    heroLine: '{{role}} · {{darts}}',
+    effects: {
+      nothing: '–',
+      wound: '⚔ {{amount}}',
+      freed: '⚔ {{amount}} · laus!',
+      heal: '{{name}} +{{amount}}',
+      revive: '{{name}} rís!',
+      sunrise: 'Sólin!',
+      block: 'Varið!',
+      hit: '−{{amount}} ♥',
+      sacked: 'Í pokann!',
+    },
+    turn: {
+      blocked: '{{name}} ver sig!',
+      hit: '{{foe}} hittir: {{name}} −{{amount}} ♥',
+      shielded: 'Skjöldur hlífir: {{name}} −{{amount}} ♥',
+      sacked: '{{name}} lendir í poka Grýlu!',
+      fell: '{{name}} fellur!',
+      rises: '{{name}} fellur … og rís sem draugur!',
+      torn: '{{name}} fellur, en pokinn rifnar!',
+      draugur: '{{name}} herjar úr gröfinni',
+    },
+    fork: {
+      left: 'Vinstri',
+      right: 'Hægri',
+      throw: '{{name}} kastar í vinstri eða hægri hluta skífunnar.',
+      again:
+        'Þokan er þétt … {{name}} kastar aftur! (20, 3 og miðja gilda ekki)',
+      start:
+        'Landið er í hættu. Aðeins drekinn, landvættur Austurlands, getur hjálpað – ef þið reynist verðug.',
+    },
+    foes: {
+      bull: {
+        name: 'Þorgeirsboli',
+        path: 'Yfir heiðina, þar sem eitthvað þungt dregst eftir jörðinni',
+        intro:
+          'Jörðin skelfur. Út úr þokunni kemur Þorgeirsboli, hálffleginn, og dregur húðina á eftir sér. Hann öskrar og setur undir sig hausinn!',
+        special: 'Slær fastast allra. Vandið vörnina!',
+        beaten: 'Boli rymur, snýr við og hverfur út í þokuna.',
+      },
+      worm: {
+        name: 'Lagarfljótsormurinn',
+        path: 'Niður að dimmu vatninu',
+        intro:
+          'Vatnið ólgar. Hver kryppan af annarri rís úr fljótinu. Ormurinn lá á gulli og hætti aldrei að vaxa – og hann vex enn!',
+        special: 'Vex í hverri umferð. Verið fljót!',
+        beaten: 'Ormurinn sekkur aftur í djúpið og vatnið kyrrist.',
+      },
+      troll: {
+        name: 'Nátttröllið',
+        path: 'Upp í fjallið, þar sem reyk leggur frá helli',
+        intro:
+          '„Fögur þykir mér hönd þín,“ kveður dimm rödd á glugganum. Nátttröllið er komið, og það er langt til morguns.',
+        special: 'Miðjan er sólin: hittið hana og það verður að steini!',
+        beaten: 'Dagur er risinn! Eftir stendur þögull steindrangur.',
+      },
+      glamur: {
+        name: 'Glámur',
+        path: 'Heim að eyðibýli þar sem ljós logar',
+        intro:
+          'Einhver ríður húsum. Þakið brakar og hurðin brotnar. Glámur stendur í dyrunum og tunglið skín í augu hans.',
+        special: 'Augnaráðið lamar: aðeins 18–20 og miðja verja alveg.',
+        beaten: 'Glámur hnígur niður og augun slokkna loksins.',
+      },
+      vikings: {
+        name: 'Víkingaflokkurinn',
+        path: 'Út með ströndinni, þar sem segl ber við himin',
+        intro:
+          'Langskip rennur upp í fjöruna. Þrír víkingar stökkva í land: foringi, skjaldmaður og axarmaður. „Gjaldið toll eða berjist!“',
+        special: 'Þrír saman. Foringinn fer fyrstur.',
+        parts: {
+          leader: 'Foringinn fer fremstur. Tveir bíða.',
+          shieldman: 'Skjaldmaðurinn: skrámur bíta ekki á hann!',
+          axeman: 'Axarmaðurinn slær fast. Sá síðasti!',
+        },
+        beaten: 'Víkingarnir ýta skipinu á flot og róa burt í flýti.',
+      },
+      gryla: {
+        name: 'Grýla',
+        path: 'Eftir sporum í snjónum. Þau eru mjög stór …',
+        intro:
+          'Það er lykt af soðnum graut og hófar glamra. Grýla er komin til byggða með pokann sinn og hún er svöng!',
+        special: 'Missið þið vörnina farið þið í pokann. 16+ leysir vini!',
+        beaten: 'Grýla strunsar tómhent heim til Leppalúða.',
+      },
+      dragon: {
+        name: 'Drekinn',
+        path: 'Austur í Vopnafjörð',
+        intro:
+          'Himinninn myrkvast yfir Vopnafirði. Drekinn, landvættur Austurlands, sest á fjallið. „Sýnið mér hvort þið eruð verðug,“ segir hann.',
+        special: 'Spýr eldi aðra hverja umferð.',
+        fire: 'ELDUR! Nú er aðeins hægt að verja helminginn.',
+        beaten: 'Drekinn leggur niður vængina og hneigir sig.',
+      },
+    },
+    ending: {
+      won: 'Þið stóðust prófið!',
+      wonStory:
+        'Drekinn hneigir höfuðið. „Landið á góða vini,“ segir hann og hefur sig til flugs. Frá þessum degi vakir hann yfir ykkur.',
+      lost: 'Hetjurnar eru fallnar',
+      lostStory:
+        '{{foe}} hafði betur í þetta sinn. En sögur eru til þess að segja þær aftur …',
+    },
+  },
   stats: {
     open: 'Tölfræði',
     title: 'Tölfræði',
@@ -426,6 +563,7 @@ const is = {
     recent: {
       title: 'Nýjustu leikir',
       vs: 'á móti {{names}}',
+      with: 'með {{names}}',
       players_one: '{{count}} leikmaður',
       players_other: '{{count}} leikmenn',
       solo: 'Æfing',

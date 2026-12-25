@@ -55,6 +55,11 @@ export type GameConfig = {
   name: LocalizedLabel
   /** Whether the game can be played in teams. */
   teams: boolean
+  /**
+   * Everyone plays together against the game, so they win or lose as one:
+   * the app puts all players in one team.
+   */
+  party?: true
   options: GameOption[]
   /** Options set per player, e.g. a handicap start score. */
   playerOptions: GameOption[]
@@ -244,6 +249,7 @@ export function parseGameConfig(json: unknown): GameConfig {
     version,
     name: readLabel(json.name, `${path}.name`),
     teams: json.teams === true,
+    ...(json.party === true && { party: true }),
     options,
     playerOptions,
     presets,

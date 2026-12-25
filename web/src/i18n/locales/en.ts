@@ -153,6 +153,7 @@ const en: typeof is = {
     minutes_one: '{{count}} minute',
     minutes_other: '{{count}} minutes',
     standings: 'Standings',
+    party: 'The party',
     place: '{{place}}.',
     playAgain: 'Play again',
     undoLast: 'Undo last dart',
@@ -333,6 +334,142 @@ const en: typeof is = {
       escaped: '{{name}} got away!',
     },
   },
+  saga: {
+    status: 'Foe {{number}} of {{total}}',
+    crossroads: 'Crossroads',
+    tips: {
+      berserker: '16+ wounds badly, but you only need 11+',
+      healer: '16+ wounds badly, 1–10 heals friends',
+      shield: '16+ wounds badly. A full block shields the next friend',
+      wizard: '16+ wounds badly. Double, triple or bull: a spell!',
+      draugur: 'All three darts attack',
+      revive: 'A double or bull brings back {{name}}',
+      defend: '{{from}}+ or bull blocks it all',
+      fire: '16+ or bull blocks half',
+    },
+    attack: 'Attack',
+    defend: 'Defend',
+    health: 'Health',
+    damage: 'Damage',
+    healed: 'Healed',
+    role: 'Role',
+    roles: {
+      berserker: 'Berserker',
+      healer: 'Healer',
+      shield: 'Shield-bearer',
+      wizard: 'Wizard',
+    },
+    draugur: 'Draugur',
+    fallen: 'Fallen',
+    sacked: 'In the sack',
+    strength: 'Strikes for',
+    foeHealth: 'Health: {{health}} of {{max}}',
+    journey: 'The journey: {{number}} of {{total}}',
+    heroLine: '{{role}} · {{darts}}',
+    effects: {
+      nothing: '–',
+      wound: '⚔ {{amount}}',
+      freed: '⚔ {{amount}} · free!',
+      heal: '{{name}} +{{amount}}',
+      revive: '{{name}} is back!',
+      sunrise: 'Sunrise!',
+      block: 'Blocked!',
+      hit: '−{{amount}} ♥',
+      sacked: 'In the sack!',
+    },
+    turn: {
+      blocked: '{{name}} blocks the blow!',
+      hit: '{{foe}} strikes: {{name}} −{{amount}} ♥',
+      shielded: 'A shield helps: {{name}} −{{amount}} ♥',
+      sacked: '{{name}} is in Grýla’s sack!',
+      fell: '{{name}} falls!',
+      rises: '{{name}} falls … and rises as a draugur!',
+      torn: '{{name}} falls, but the sack tears open!',
+      draugur: '{{name}} strikes from the grave',
+    },
+    fork: {
+      left: 'Left',
+      right: 'Right',
+      throw: '{{name}} throws at the left or right half of the board.',
+      again:
+        'The fog is thick … {{name}} throws again! (20, 3 and bull don’t count)',
+      start:
+        'The land is in danger. Only the dragon who guards the East can help, if you prove worthy.',
+    },
+    foes: {
+      bull: {
+        name: 'Þorgeirsboli',
+        path: 'Over the heath, where something heavy drags along the ground',
+        intro:
+          'The ground shakes. Out of the fog comes Þorgeirsboli, the half-skinned bull, dragging his hide behind him. He bellows and lowers his head!',
+        special: 'Hits hardest of all. Defend well!',
+        beaten: 'The bull groans, turns and fades into the fog.',
+      },
+      worm: {
+        name: 'The Lagarfljót worm',
+        path: 'Down to the dark lake',
+        intro:
+          'The water churns. Hump after hump rises from the lake. The worm lay on gold and never stopped growing, and it is growing still!',
+        special: 'Grows every round. Be quick!',
+        beaten: 'The worm sinks into the deep and the water goes still.',
+      },
+      troll: {
+        name: 'The night troll',
+        path: 'Up the mountain, where smoke drifts from a cave',
+        intro:
+          '“Fair seems your hand to me,” sings a deep voice at the window. The night troll is here, and morning is far away.',
+        special: 'The bull is the sun: hit it and the troll turns to stone!',
+        beaten: 'The sun is up! Only a silent pillar of rock remains.',
+      },
+      glamur: {
+        name: 'Glámur',
+        path: 'To a deserted farm where a light is burning',
+        intro:
+          'Something is riding the roof. The beams creak and the door breaks. Glámur stands in the doorway with the moon in his eyes.',
+        special: 'His stare numbs you: only 18–20 and bull block fully.',
+        beaten: 'Glámur sinks down and his eyes go dark at last.',
+      },
+      vikings: {
+        name: 'The viking crew',
+        path: 'Along the shore, where a sail shows against the sky',
+        intro:
+          'A longship slides up the beach. Three vikings leap ashore: a leader, a shieldman and an axeman. “Pay the toll or fight!”',
+        special: 'Three of them. The leader comes first.',
+        parts: {
+          leader: 'The leader is in front. Two more wait.',
+          shieldman: 'The shieldman: scratches do nothing to him!',
+          axeman: 'The axeman hits hard. He is the last!',
+        },
+        beaten: 'The vikings push off and row away in a hurry.',
+      },
+      gryla: {
+        name: 'Grýla',
+        path: 'Along the tracks in the snow. They are very big …',
+        intro:
+          'You smell porridge and hear the clatter of hooves. Grýla has come down from the mountains with her sack, and she is hungry!',
+        special:
+          'Miss your defence and into the sack you go. 16+ frees friends!',
+        beaten: 'Grýla stomps home to Leppalúði empty-handed.',
+      },
+      dragon: {
+        name: 'The dragon',
+        path: 'East to Vopnafjörður',
+        intro:
+          'The sky darkens over Vopnafjörður. The dragon, guardian of the East, lands on the mountain. “Show me whether you are worthy,” he says.',
+        special: 'Breathes fire every second round.',
+        fire: 'FIRE! You can only block half of it now.',
+        beaten: 'The dragon folds his wings and bows.',
+      },
+    },
+    ending: {
+      won: 'You passed the test!',
+      wonStory:
+        'The dragon bows his head. “This land has good friends,” he says, and takes to the sky. From this day on he watches over you.',
+      lost: 'The heroes have fallen',
+      lostStory:
+        '{{foe}} won this time. But stories are made to be told again …',
+    },
+  },
   stats: {
     open: 'Stats',
     title: 'Stats',
@@ -419,6 +556,7 @@ const en: typeof is = {
     recent: {
       title: 'Recent games',
       vs: 'vs {{names}}',
+      with: 'with {{names}}',
       players_one: '{{count}} player',
       players_other: '{{count}} players',
       solo: 'Practice',
