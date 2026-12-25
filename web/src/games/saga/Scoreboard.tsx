@@ -62,7 +62,7 @@ function useEffectText(playerName: Name) {
         return t('saga.effects.revive', { name: playerName(effect.target) })
       case 'sunrise':
         return t('saga.effects.sunrise')
-      case 'defend':
+      default:
         if (effect.blow.sacked) return t('saga.effects.sacked')
         return effect.blow.amount === 0
           ? t('saga.effects.block')

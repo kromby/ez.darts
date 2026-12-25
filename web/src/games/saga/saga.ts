@@ -208,10 +208,12 @@ function count(
 /** Passes the turn to the next hero who can throw, counting rounds. */
 function passTurn(state: SagaState): SagaState {
   const { players, fight } = state
+  // Everyone after the thrower, in throwing order, and the thrower last.
+  const seats = players.map((_, i) => (state.current + 1 + i) % players.length)
   let current = state.current
   let rounds = fight?.rounds ?? 0
-  for (let step = 0; step < players.length; step++) {
-    current = (current + 1) % players.length
+  for (const seat of seats) {
+    current = seat
     if (current === fight?.starter) rounds++
     if (canThrow(state, players[current])) break
   }
