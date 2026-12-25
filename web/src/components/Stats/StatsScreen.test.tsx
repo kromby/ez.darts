@@ -304,3 +304,37 @@ describe('StatsScreen', () => {
     expect(onBack).toHaveBeenCalledOnce()
   })
 })
+
+describe('StatsScreen for a game played together', () => {
+  it('shows no place and nobody as an opponent', async () => {
+    const store = createMemoryStore()
+    const place = { darts: 3, singles: 3, doubles: 0, triples: 0, misses: 0 }
+    await store.games.put({
+      id: 'saga-1',
+      game: 'saga',
+      configVersion: 1,
+      options: {},
+      slots: [
+        { playerId: 'anna', teamId: 'party' },
+        { playerId: 'oli', teamId: 'party' },
+      ],
+      darts: [],
+      startedAt: '2026-11-13T19:00:00Z',
+      result: {
+        standings: ['anna', 'oli'],
+        finishedAt: '2026-11-13T19:20:00Z',
+      },
+      summary: [
+        { playerId: 'anna', place: 1, ...place },
+        { playerId: 'oli', place: 1, ...place },
+      ],
+    })
+    setup(store)
+
+    await screen.findByRole('region', { name: 'Vinningshlutfall' })
+    const [line] = within(card('Nýjustu leikir')).getAllByRole('listitem')
+    expect(line).toHaveTextContent('–Þjóðsaga')
+    expect(line).toHaveTextContent('með Óli')
+    expect(line).not.toHaveTextContent('1.')
+  })
+})

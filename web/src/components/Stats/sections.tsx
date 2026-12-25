@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { GameRecord, PlayerId } from '../../engine/game'
+import { findGameConfig } from '../../games'
 import type { Player } from '../../players/player'
 import { shares, winRatio, type Shares } from '../../stats/aggregate'
 import type {
@@ -410,19 +411,23 @@ function RecentLine({
   const { t } = useTranslation()
   const format = useFormat()
   const { record, summary, others } = game
+  // Won or lost together: no place, and nobody was an opponent.
+  const party = findGameConfig(record.game)?.party === true
   const who =
     others.length === 0
       ? t('stats.recent.solo')
       : others.length <= 2
-        ? t('stats.recent.vs', { names: others.map(nameOf).join(', ') })
+        ? t(party ? 'stats.recent.with' : 'stats.recent.vs', {
+            names: others.map(nameOf).join(', '),
+          })
         : t('stats.recent.players', { count: others.length + 1 })
   return (
     <li className={styles.recentLine}>
       <span
         className={styles.place}
-        data-first={summary.place === 1 || undefined}
+        data-first={(!party && summary.place === 1) || undefined}
       >
-        {t('game.place', { place: summary.place })}
+        {party ? '–' : t('game.place', { place: summary.place })}
       </span>
       <div>
         <div className={styles.recentTitle}>

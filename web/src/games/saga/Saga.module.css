@@ -1,0 +1,309 @@
+/* ---- The foe, or the journey at a fork ---- */
+.foe {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 74px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.foe[data-fire] {
+  box-shadow: inset 0 0 0 2px var(--triple);
+}
+
+.icon {
+  flex: none;
+  font-size: 38px;
+  line-height: 1;
+}
+
+.about {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.about p {
+  margin: 0;
+}
+
+.foeName {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.foeName span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.foeName small {
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--surface-3);
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--bust);
+  transition: width 0.3s;
+}
+
+.bar[data-kind='journey'] span {
+  background: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar span {
+    transition: none;
+  }
+}
+
+.special {
+  color: var(--hint-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* ---- The thrower's card, with the story laid over it ----
+   One fixed size for both, so the pad never moves. */
+.stage {
+  position: relative;
+  height: 192px;
+}
+
+.card {
+  height: 100%;
+}
+
+.card > section {
+  height: 100%;
+  gap: 4px;
+  justify-content: space-between;
+  padding: 10px 14px;
+}
+
+.card[data-hidden] {
+  visibility: hidden;
+}
+
+/* "Sókn" and "Vörn" are words, and leave room for the two-line feedback. */
+.card [data-testid='remaining'] {
+  font-size: 38px;
+}
+
+.card li,
+.card [role='status'] {
+  min-height: 48px;
+}
+
+.story {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  overflow-y: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--hint-border);
+  border-radius: 18px;
+  background: linear-gradient(160deg, var(--hint-bg), var(--surface) 75%);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.story p {
+  margin: 0;
+}
+
+.intro {
+  font-size: 17px;
+}
+
+.beaten {
+  color: var(--muted);
+}
+
+.story .next {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.story .next[data-again] {
+  color: var(--hint-ink);
+}
+
+.paths {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.path {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--surface-3);
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.path strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+}
+
+.half {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.half circle {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+}
+
+.half path {
+  fill: var(--accent);
+}
+
+/* ---- The party: four heroes fit side by side on a phone ---- */
+.party {
+  order: -1;
+  min-width: 0;
+}
+
+@media not all and (min-width: 768px) and (orientation: landscape) {
+  .party ol {
+    grid-auto-columns: minmax(80px, 1fr);
+  }
+
+  .party li {
+    padding: 6px 10px;
+  }
+
+  .party li > span:last-child {
+    font-size: 21px;
+    white-space: nowrap;
+  }
+}
+
+/* ---- The end ---- */
+.ending h2 {
+  margin: 0 0 8px;
+  color: var(--bust);
+  font-size: clamp(30px, 9vw, 44px);
+  font-weight: 850;
+  line-height: 1.1;
+}
+
+.ending[data-won] h2 {
+  color: var(--accent);
+}
+
+.ending p {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+@media (min-width: 768px) and (orientation: landscape) {
+  .foe {
+    height: 104px;
+  }
+
+  .stage {
+    height: 236px;
+    flex: none;
+  }
+
+  .card [data-testid='remaining'] {
+    font-size: 72px;
+  }
+
+  .party {
+    order: 0;
+  }
+
+  .icon {
+    font-size: 50px;
+  }
+
+  .foeName {
+    font-size: 21px;
+  }
+
+  .foeName small {
+    font-size: 14px;
+  }
+
+  .special,
+  .path {
+    font-size: 15px;
+  }
+
+  .story {
+    padding: 18px 22px;
+    font-size: 17px;
+  }
+
+  .intro {
+    font-size: 20px;
+  }
+}
+
+/* Short phones: tighten up so the whole pad stays on screen. */
+@media (max-height: 780px) and (orientation: portrait) {
+  .foe {
+    height: 70px;
+  }
+
+  .stage {
+    height: 176px;
+  }
+
+  .card [data-testid='remaining'] {
+    font-size: 32px;
+  }
+
+  .story {
+    gap: 6px;
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+
+  .intro {
+    font-size: 15px;
+  }
+}

@@ -70,10 +70,11 @@ function GameShell<TOptions, TState>({
   const level = computer?.level ?? null
   useEffect(() => {
     if (level === null) return undefined
+    const delay = computerDelay + (module.readingTime?.(state) ?? 0)
     const timer = setTimeout(() => {
       const target = module.aim?.(state, record.options) ?? T20
       runner.throwDart(throwAt(target, level, random))
-    }, computerDelay)
+    }, delay)
     return () => clearTimeout(timer)
   }, [level, state, record.options, module, runner, random, computerDelay])
 
