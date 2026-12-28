@@ -215,6 +215,40 @@ describe('App storage', () => {
     ])
   })
 
+  it('sets out on the ghost game, and skips the intro on resuming', async () => {
+    mockHealth('ok')
+    const user = userEvent.setup()
+    const store = createMemoryStore()
+
+    const first = await renderApp(store)
+    await user.type(screen.getByLabelText('Nýr leikmaður'), 'Anna{Enter}')
+    await user.type(screen.getByLabelText('Nýr leikmaður'), 'Óli{Enter}')
+    await user.click(screen.getByRole('button', { name: 'Áfram' }))
+    await user.click(screen.getByRole('button', { name: 'Draugaleikurinn' }))
+    await user.click(screen.getAllByRole('radio', { name: 'Útlagi' })[1])
+    await user.click(screen.getByRole('button', { name: 'Byrja leik' }))
+    await user.click(screen.getByRole('button', { name: 'Áfram' }))
+    await user.click(screen.getByRole('button', { name: 'Áfram' }))
+    await user.click(screen.getByRole('button', { name: 'Sleppa hetjunum' }))
+    await user.click(screen.getByRole('button', { name: 'Sleppa kynningu' }))
+    await user.click(screen.getByRole('button', { name: 'Einfalt 20' }))
+    const saved = await store.games.unfinished()
+    expect(saved?.slots).toMatchObject([
+      { teamId: 'party', options: { hero: 'scholar', level: 'easy' } },
+      { teamId: 'party', options: { hero: 'outlaw', level: 'easy' } },
+    ])
+    expect(saved?.options).toMatchObject({ seed: expect.any(Number) })
+    first.unmount()
+
+    render(<App store={store} />)
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Draugaleikurinn · Draugur 1 af 5',
+      }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
   it('remembers players and the last choices on this device', async () => {
     mockHealth('ok')
     const user = userEvent.setup()

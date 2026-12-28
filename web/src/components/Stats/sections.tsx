@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { GameRecord, PlayerId } from '../../engine/game'
@@ -28,7 +29,7 @@ function keyStat(
   darts: number,
   games: number,
   format: Format,
-  t: ReturnType<typeof useTranslation>['t'],
+  t: TFunction,
 ): string {
   if (game === 'x01' && points !== undefined && darts > 0) {
     return t('stats.byGame.average', {

@@ -1,0 +1,487 @@
+/* The height of the ghost's card, which the story may grow over. */
+.foe,
+.stage {
+  --foe-height: 88px;
+}
+
+@media (min-width: 768px) and (orientation: landscape) {
+  .foe,
+  .stage {
+    --foe-height: 132px;
+  }
+}
+
+/* ---- The ghost and its ways, or the journey at a crossroads ---- */
+.foe {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--foe-height);
+  padding: 4px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.foe[data-raging] {
+  box-shadow: inset 0 0 0 2px var(--bust);
+}
+
+.bigIcon {
+  flex: none;
+  width: 66px;
+  font-size: 42px;
+  line-height: 1;
+  text-align: center;
+}
+
+.map {
+  flex: none;
+  width: 66px;
+  height: 66px;
+}
+
+.map circle {
+  fill: var(--surface-3);
+  stroke: var(--muted);
+  stroke-width: 0.8;
+}
+
+.map path {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 0.6;
+}
+
+.map path[data-state='hidden'] {
+  fill: var(--hint-ink);
+}
+
+.map path[data-state='used'] {
+  fill: var(--slot-empty);
+}
+
+.map circle[data-bull] {
+  fill: var(--surface);
+  stroke: none;
+}
+
+.about {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.about p {
+  margin: 0;
+}
+
+.foeName {
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar {
+  display: block;
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--surface-3);
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--bust);
+  transition: width 0.3s;
+}
+
+.bar[data-kind='journey'] span,
+.bar[data-kind='courage'] span {
+  background: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar span {
+    transition: none;
+  }
+}
+
+.ways,
+.helpers {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  list-style: none;
+}
+
+.helpers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 8px;
+}
+
+.ways li,
+.helpers li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ways b,
+.helpers b {
+  display: inline-block;
+  width: 18px;
+  color: var(--accent);
+}
+
+.ways li[data-hidden='true'],
+.ways li[data-hidden='true'] b {
+  color: var(--hint-ink);
+}
+
+.ways li[data-state='used'],
+.ways li[data-state='unknown'] {
+  opacity: 0.45;
+}
+
+.ways li[data-state='used'] {
+  text-decoration: line-through;
+}
+
+.note {
+  color: var(--hint-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.trail {
+  display: flex;
+  gap: 6px;
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.trail [data-calm='false'] {
+  opacity: 0.35;
+}
+
+/* ---- The thrower's card, a crossroads, or the story laid over them ----
+   One fixed size for all, so the pad never moves. */
+.stage {
+  position: relative;
+  height: 170px;
+}
+
+.card {
+  height: 100%;
+}
+
+.card > section {
+  height: 100%;
+  gap: 3px;
+  justify-content: space-between;
+  padding: 8px 14px;
+}
+
+/* "Róa", "Glíma" and "Verja" are words, the numbers at the eyes are not. */
+.card [data-testid='remaining'] {
+  font-size: 36px;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.card li,
+.card [role='status'] {
+  min-height: 46px;
+}
+
+.crossroads,
+.popup {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--hint-border);
+  border-radius: 18px;
+  background: linear-gradient(160deg, var(--hint-bg), var(--surface) 75%);
+}
+
+.crossroads {
+  justify-content: space-between;
+  gap: 4px;
+  overflow-y: auto;
+  padding: 8px 14px;
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.crossroads p {
+  margin: 0;
+}
+
+.paths {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paths li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.crossroads strong {
+  color: var(--accent);
+}
+
+.crossroads [data-again] strong {
+  color: var(--hint-ink);
+}
+
+.paths .map {
+  width: 32px;
+  height: 32px;
+}
+
+/* Grows up over the ghost when there is more to tell. */
+.popup {
+  top: auto;
+  gap: 4px;
+  min-height: 100%;
+  max-height: calc(100% + var(--foe-height) + 10px);
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.told {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.told p {
+  margin: 0;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.who p {
+  min-width: 0;
+  margin: 0;
+  color: var(--accent);
+  line-height: 1.2;
+}
+
+.who small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.told [data-part='curse'] {
+  color: var(--hint-ink);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.popup button {
+  flex: none;
+  min-height: 38px;
+  margin-left: auto;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* ---- The party ---- */
+.party {
+  order: -1;
+  min-width: 0;
+}
+
+.courage {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.courage[data-lost] {
+  color: var(--bust);
+}
+
+.courage .bar {
+  height: 5px;
+}
+
+@media not all and (min-width: 768px) and (orientation: landscape) {
+  .party ol {
+    grid-auto-columns: minmax(82px, 1fr);
+  }
+
+  .party li {
+    padding: 5px 9px;
+  }
+
+  .party li > span:last-child {
+    font-size: 17px;
+  }
+
+  .party li > span:nth-child(2) > span {
+    font-size: 13px;
+    line-height: 1.15;
+  }
+}
+
+/* ---- The introduction ---- */
+.heroCard p {
+  display: flex;
+  gap: 12px;
+}
+
+.heroCard b {
+  flex: none;
+  width: 16px;
+  color: var(--double);
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.heroCard p + p b {
+  color: var(--bust);
+}
+
+.heroCard .question {
+  margin-top: 22px;
+  color: var(--hint-ink);
+  font-size: 17px;
+  font-style: italic;
+}
+
+/* ---- The end ---- */
+.ending h2 {
+  margin: 0 0 8px;
+  color: var(--hint-ink);
+  font-size: clamp(30px, 9vw, 44px);
+  font-weight: 850;
+  line-height: 1.1;
+}
+
+.ending[data-won] h2 {
+  color: var(--accent);
+}
+
+.ending p {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.fate {
+  margin: 2px 0 8px;
+  font-size: 16px;
+}
+
+.fate em {
+  color: var(--hint-ink);
+}
+
+@media (min-width: 768px) and (orientation: landscape) {
+  .foe {
+    padding: 10px 18px;
+  }
+
+  .stage {
+    flex: none;
+    height: 264px;
+  }
+
+  .map,
+  .bigIcon {
+    width: 100px;
+  }
+
+  .map {
+    height: 100px;
+  }
+
+  .bigIcon {
+    font-size: 60px;
+  }
+
+  .paths .map {
+    width: 46px;
+    height: 46px;
+  }
+
+  /* The card gets narrow on a small tablet, and "Wrestle" is a long word. */
+  .card [data-testid='remaining'] {
+    font-size: clamp(28px, calc(11vw - 54px), 72px);
+  }
+
+  .party {
+    order: 0;
+  }
+
+  .courage {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    width: 88px;
+  }
+
+  .foeName {
+    font-size: 21px;
+  }
+
+  .ways,
+  .helpers,
+  .note,
+  .paths li {
+    font-size: 15px;
+  }
+
+  .crossroads,
+  .told {
+    font-size: 18px;
+  }
+
+  .popup,
+  .crossroads {
+    padding: 16px 20px;
+  }
+}

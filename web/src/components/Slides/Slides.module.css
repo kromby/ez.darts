@@ -1,0 +1,86 @@
+.slides {
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: calc(20px + var(--christmas-top-inset, 0px)) 20px 20px;
+  border: 0;
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.slides[open] {
+  display: flex;
+}
+
+/* Centred while it fits, and scrolls from the top when it does not. */
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  max-width: 620px;
+  min-height: 0;
+  margin: 0 auto;
+  overflow-y: auto;
+  font-size: 19px;
+  line-height: 1.5;
+  animation: appear 0.35s;
+}
+
+.content::before,
+.content::after {
+  content: '';
+  flex: 1 0 0;
+}
+
+.content h2 {
+  margin: 0 0 12px;
+  font-size: 30px;
+  font-weight: 850;
+  line-height: 1.15;
+}
+
+.content p {
+  margin: 0 0 14px;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content {
+    animation: none;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  max-width: 620px;
+  margin: 0 auto;
+}
+
+.actions button {
+  flex: 1;
+  min-height: 56px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface-3);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.actions button[data-kind='primary'] {
+  background: var(--accent);
+  color: var(--bg);
+}

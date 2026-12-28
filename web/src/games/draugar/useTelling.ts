@@ -1,0 +1,109 @@
+import { useTranslation } from 'react-i18next'
+import type { PlayerId } from '../../engine/game'
+import type { Curse, Effect, Report, Turn } from './rules'
+import { GOOD_TURN, HEAVY_BLOW } from './tuning'
+
+/** A bit of story, sometimes about someone named first. */
+export type Telling = { key: string; about?: string; text: string }
+
+type Defence = Extract<Effect, { kind: 'defend' }>
+
+const defenceOf = (turn: Turn): Defence | undefined =>
+  turn.effects.find((effect) => effect.kind === 'defend')
+
+/** One of the three lines that say the same thing. */
+const pick = (line: number) => (['a', 'b', 'c'] as const)[Math.floor(line * 3)]
+
+function blowKind({ strike, blow }: Defence) {
+  if (blow === 0) return 'none'
+  if (blow >= HEAVY_BLOW) return 'heavy'
+  return strike >= HEAVY_BLOW ? 'softened' : 'light'
+}
+
+/**
+ * The turn just over as a story: what the hero did, how it was answered,
+ * and who has gone or come. No numbers, as the bars show those.
+ */
+export function useTelling(
+  heroName: (id: PlayerId) => string,
+  curseOf: (id: PlayerId) => Curse | null,
+) {
+  const { t } = useTranslation('draugar')
+
+  /** What the hero did with the first two darts. */
+  function deeds({ foe, effects, line }: Turn): Telling[] {
+    const calming = effects.filter((effect) => effect.kind === 'calm')
+    const found = calming.flatMap(({ way, helper }): Telling[] => {
+      if (way && foe !== 'glamur') {
+        return [{ key: way, text: t(`ghosts.${foe}.hits.${way}`) }]
+      }
+      if (!helper) return []
+      const about = t(`ghosts.${helper}.name`)
+      return [{ key: helper, about, text: t(`ghosts.${helper}.helps`) }]
+    })
+    if (found.length > 0) return found
+    const total = calming.reduce((sum, { amount }) => sum + amount, 0)
+    const how = total === 0 ? 'nothing' : total < GOOD_TURN ? 'little' : 'much'
+    const what = foe === 'glamur' ? 'wrestle' : 'calm'
+    return [{ key: 'deed', text: t(`turn.${what}.${how}.${pick(line)}`) }]
+  }
+
+  /** What else came of the turn, and how it was answered. */
+  function answer(turn: Turn, over: boolean): Telling[] {
+    const { effects, fell, line } = turn
+    const defence = defenceOf(turn)
+    const said: Telling[] = []
+    const say = (key: string, text: string) => said.push({ key, text })
+    if (effects.some((e) => e.kind !== 'look' && e.rhyme)) {
+      say('rhyme', t('turn.rhyme'))
+    }
+    if (over) return said
+    if (effects.some((e) => e.kind !== 'look' && e.raged)) {
+      say('raged', t('turn.raged'))
+    }
+    if (!defence) return said
+    if (defence.rang) say('rang', t('turn.rang'))
+    say('blow', t(`turn.blow.${blowKind(defence)}.${pick(line)}`))
+    if (defence.cover) say('cover', t('turn.cover'))
+    if (defence.backfired) say('backfired', t('turn.backfired'))
+    if (fell) say('fell', t(`turn.fell.${pick(line)}`))
+    if (defence.comforted !== null) {
+      const name = heroName(defence.comforted)
+      say('comforted', t('turn.comforted', { name }))
+    }
+    return said
+  }
+
+  function atEyes(turn: Turn): Telling[] {
+    if (turn.escaped) {
+      return [{ key: 'eyes', text: t(`turn.escaped.${pick(turn.line)}`) }]
+    }
+    const curse = curseOf(turn.playerId) ?? 'c0'
+    return [
+      { key: 'eyes', text: t('turn.cursed') },
+      { key: 'curse', text: t(`curses.${curse}`) },
+    ]
+  }
+
+  return ({ turn, parted, met, eyes }: Report): Telling[] => {
+    const told: Telling[] = []
+    if (turn && turn.escaped !== null) told.push(...atEyes(turn))
+    else if (turn) {
+      const over = eyes || parted?.calm === true
+      told.push(...deeds(turn), ...answer(turn, over))
+    }
+    if (parted) {
+      const { ghost, calm } = parted
+      const how = calm ? 'calmed' : 'gone'
+      told.push({ key: 'parted', text: t(`ghosts.${ghost}.${how}`) })
+    }
+    if (eyes) told.push({ key: 'falls', text: t('glamur.falls') })
+    if (met === 'glamur') {
+      told.push({ key: 'met', text: t('glamur.appears') })
+    } else if (met) {
+      const about = t(`ghosts.${met}.name`)
+      told.push({ key: 'met', about, text: t(`ghosts.${met}.appears`) })
+    }
+    return told
+  }
+}

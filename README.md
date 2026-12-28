@@ -145,6 +145,23 @@ A co-operative adventure in `web/src/games/saga/`: the party meets foes from Ice
 
 A game played together sets `"party": true` in its config, which records everyone as one team, so the stats count the game but no match or win. Its module gives an `Ending` for the results in place of a winner.
 
+### Ghost game (Draugaleikurinn)
+
+A second co-operative adventure, in `web/src/games/draugar/`, beside Þjóðsaga and separate from it. In the famine year 1784 the party travels from Eyrarbakki to Forsæludalur, calms ghosts from the folk tales on the way and then wrestles Glámur. A game is 2, 4 or 7 ghosts long.
+
+| File                              | What                                                                         |
+| --------------------------------- | ---------------------------------------------------------------------------- |
+| `tuning.ts`                       | Every number for how hard and how long it is                                 |
+| `ghosts.ts`, `journey.ts`         | The ghosts and the ways to calm them; the map and which paths are open       |
+| `heroes.ts`, `rules.ts`           | The eight heroes; the rules' small parts, shared with the screen             |
+| `draugar.ts`                      | The game itself, one dart at a time                                          |
+| `aim.ts`                          | What a computer aims at                                                      |
+| `i18n/locales/draugar.{is,en}.ts` | All its texts, in an i18next namespace of their own. Icelandic is the source |
+
+All chance, the ghosts' own throws included, comes from one seed settled when the game starts and the number of darts thrown, so replay, resume and undo give the same game. `balance.test.ts` plays seeded games to check the win rates and lengths.
+
+The scoreboard can hold the game while there is something to read, through `onHold`: `'computer'` stops only the computers, `'everyone'` the pad as well. Other games leave it out. The intro is `components/Slides`, which any game can use.
+
 ### Sign-in
 
 One email-and-password account per household. Accounts live in the `Users` table, sessions in `Sessions` and failed sign-ins in `LoginAttempts`.

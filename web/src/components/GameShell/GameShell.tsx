@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { parseComputer, throwAt, undoCount } from '../../engine/computer'
 import { dart } from '../../engine/dart'
-import type { GameModule, GameRecord, PlayerId } from '../../engine/game'
+import type { GameModule, GameRecord, Hold, PlayerId } from '../../engine/game'
 import DartPad from '../DartPad/DartPad'
 import HitCelebration from '../HitCelebration/HitCelebration'
 import { useHitCelebration } from '../HitCelebration/useHitCelebration'
@@ -68,15 +68,26 @@ function GameShell<TOptions, TState>({
   const thrower = record.result ? null : module.currentThrower(state)
   const computer = thrower === null ? null : parseComputer(thrower)
   const level = computer?.level ?? null
+  // The scoreboard has something open to read first.
+  const [hold, setHold] = useState<Hold | null>(null)
   useEffect(() => {
-    if (level === null) return undefined
+    if (level === null || hold !== null) return undefined
     const delay = computerDelay + (module.readingTime?.(state) ?? 0)
     const timer = setTimeout(() => {
       const target = module.aim?.(state, record.options) ?? T20
       runner.throwDart(throwAt(target, level, random))
     }, delay)
     return () => clearTimeout(timer)
-  }, [level, state, record.options, module, runner, random, computerDelay])
+  }, [
+    level,
+    state,
+    record.options,
+    module,
+    runner,
+    random,
+    computerDelay,
+    hold,
+  ])
 
   // Undo goes back to the last person's dart, taking the computers' darts
   // after it too.
@@ -115,6 +126,7 @@ function GameShell<TOptions, TState>({
               playerName={playerName}
               playerColor={playerColor}
               hint={module.hint ? module.hint(state) : undefined}
+              onHold={setHold}
             />
           </div>
           <div className={styles.pad}>
@@ -128,6 +140,7 @@ function GameShell<TOptions, TState>({
               onUndo={undo}
               canUndo={undoDarts > 0}
               locked={computer !== null}
+              disabled={hold === 'everyone'}
             />
           </div>
         </div>

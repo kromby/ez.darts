@@ -10,6 +10,8 @@ import { asni } from './asni/asni'
 import asniConfig from './asni/config.json'
 import cricketConfig from './cricket/config.json'
 import { cricket } from './cricket/cricket'
+import draugarConfig from './draugar/config.json'
+import { draugar } from './draugar/draugar'
 import hareAndHoundsConfig from './hareAndHounds/config.json'
 import { hareAndHounds } from './hareAndHounds/hareAndHounds'
 import killerConfig from './killer/config.json'
@@ -31,6 +33,7 @@ export const gameConfigs: GameConfig[] = [
   asniConfig,
   hareAndHoundsConfig,
   sagaConfig,
+  draugarConfig,
 ].map(parseGameConfig)
 
 export function findGameConfig(id: string): GameConfig | undefined {
@@ -45,6 +48,7 @@ const games: GameStarter[] = [
   gameStarter(asni),
   gameStarter(hareAndHounds),
   gameStarter(saga),
+  gameStarter(draugar),
 ]
 
 export function findGame(id: string): GameStarter | undefined {

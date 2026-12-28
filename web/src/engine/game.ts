@@ -25,7 +25,18 @@ export type ScoreboardProps<TState> = {
    * is none right now; left out when the module gives no hints at all.
    */
   hint?: string | null
+  /**
+   * For a scoreboard that opens something to read over the game: call it
+   * with what has to wait, and with `null` once it is closed.
+   */
+  onHold?(hold: Hold | null): void
 }
+
+/**
+ * What waits while there is something to read: only a computer's next dart,
+ * or the whole pad as well.
+ */
+export type Hold = 'computer' | 'everyone'
 
 export type PlayerSummaryProps<TState> = {
   state: TState
