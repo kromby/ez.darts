@@ -135,6 +135,22 @@ function gaussian(random: () => number): number {
 }
 
 /**
+ * Throws at a target with a spread of its own: the standard deviation of
+ * each axis, in millimetres. `random` works like `Math.random`.
+ */
+export function scatter(
+  target: Dart,
+  sigma: number,
+  random: () => number,
+): Dart {
+  const aim = aimPoint(target)
+  return dartAt({
+    x: aim.x + sigma * gaussian(random),
+    y: aim.y + sigma * gaussian(random),
+  })
+}
+
+/**
  * Throws at a target: lands somewhere around it, as far off as the level's
  * spread, and gives the dart there. `random` works like `Math.random`; it
  * is only used here, so the dart log stays the whole story of a game.
@@ -144,12 +160,7 @@ export function throwAt(
   level: ComputerLevel,
   random: () => number = Math.random,
 ): Dart {
-  const aim = aimPoint(target)
-  const sigma = spread[level]
-  return dartAt({
-    x: aim.x + sigma * gaussian(random),
-    y: aim.y + sigma * gaussian(random),
-  })
+  return scatter(target, spread[level], random)
 }
 
 /**

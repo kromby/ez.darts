@@ -1,0 +1,63 @@
+{
+  "id": "draugar",
+  "version": 1,
+  "name": { "is": "Draugaleikurinn", "en": "Ghost game" },
+  "teams": false,
+  "party": true,
+  "options": [
+    {
+      "key": "length",
+      "type": "choice",
+      "label": { "is": "Lengd ferðar", "en": "Length of the journey" },
+      "values": [
+        { "value": "short", "label": { "is": "Stutt", "en": "Short" } },
+        { "value": "medium", "label": { "is": "Miðlungs", "en": "Medium" } },
+        { "value": "long", "label": { "is": "Löng", "en": "Long" } }
+      ],
+      "default": "medium"
+    }
+  ],
+  "playerOptions": [
+    {
+      "key": "hero",
+      "type": "choice",
+      "label": { "is": "Hetja", "en": "Hero" },
+      "values": [
+        {
+          "value": "scholar",
+          "label": { "is": "Fræðaþulur", "en": "Scholar" }
+        },
+        {
+          "value": "midwife",
+          "label": { "is": "Ljósmóðir", "en": "Midwife (she)" }
+        },
+        {
+          "value": "birthfather",
+          "label": { "is": "Ljósfaðir", "en": "Midwife (he)" }
+        },
+        { "value": "sailor", "label": { "is": "Háseti", "en": "Sailor" } },
+        { "value": "shepherd", "label": { "is": "Smali", "en": "Shepherd" } },
+        { "value": "poet", "label": { "is": "Skáld", "en": "Poet" } },
+        { "value": "outlaw", "label": { "is": "Útlagi", "en": "Outlaw" } },
+        { "value": "sorcerer", "label": { "is": "Kuklari", "en": "Sorcerer" } },
+        {
+          "value": "ringer",
+          "label": { "is": "Hringjari", "en": "Bell-ringer" }
+        }
+      ],
+      "default": "scholar"
+    },
+    {
+      "key": "level",
+      "type": "choice",
+      "label": { "is": "Getustig", "en": "Difficulty" },
+      "values": [
+        { "value": "easy", "label": { "is": "Létt", "en": "Easy" } },
+        { "value": "medium", "label": { "is": "Miðlungs", "en": "Medium" } },
+        { "value": "hard", "label": { "is": "Erfitt", "en": "Hard" } }
+      ],
+      "default": "easy"
+    }
+  ],
+  "presets": []
+}

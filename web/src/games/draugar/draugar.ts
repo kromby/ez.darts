@@ -1,0 +1,601 @@
+import type { OptionValues } from '../../engine/config'
+import { scatter } from '../../engine/computer'
+import {
+  dart as makeDart,
+  isMiss,
+  isValidDart,
+  points,
+} from '../../engine/dart'
+import type { Dart } from '../../engine/dart'
+import type { GameModule, PlayerId, PlayerSlot } from '../../engine/game'
+import { mixSeed, seededRandom } from '../../engine/random'
+import { shuffle } from '../../components/PlayerSelection/selection'
+import { draugarAim } from './aim'
+import Ending from './Ending'
+import { ghosts, type FoeId, type GhostId } from './ghosts'
+import { heroTypes, type HeroType } from './heroes'
+import { drawPaths } from './journey'
+import PlayerSummary from './PlayerSummary'
+import {
+  activeCraft,
+  calming,
+  chosenPath,
+  curseLines,
+  guardOf,
+  isBrave,
+  isDefending,
+  isRaging,
+  looks,
+  rhymes,
+  thrower,
+  turnLength,
+  type DraugarOptions,
+  type DraugarState,
+  type Effect,
+  type Fight,
+  type Hero,
+  type HeroStats,
+  type Meeting,
+  type Report,
+  type Turn,
+} from './rules'
+import Scoreboard from './Scoreboard'
+import Status from './Status'
+import {
+  BACKFIRE,
+  BELL,
+  CHILD_CHANCE,
+  COMFORT,
+  COURAGE_BACK,
+  FIRST_PATHS,
+  FULL_COURAGE,
+  GHOSTS,
+  GHOST_SPREAD,
+  GLAMUR_PER_GHOST,
+  GLAMUR_SCALE,
+  GLAMUR_STRENGTH,
+  LOOK_AWAY,
+  OUTLAW_COMFORT,
+  PATHS,
+  QUICK_SHARE,
+  RAGE_DARTS,
+  REST,
+  RHYME,
+  ROADS_PER_LEG,
+  SHEPHERD_LOW,
+  SPELL_FROM,
+  SPELL_TO,
+  TURNS_PER_PLAYER,
+  UNREST,
+  type Length,
+  type Level,
+} from './tuning'
+
+const DARTS_AT_EYES = 3
+/** Time to read the paths before a computer chooses one. */
+const READING_MS = 6000
+
+function readLength(value: unknown): Length {
+  if (value !== 'short' && value !== 'medium' && value !== 'long') {
+    throw new RangeError('The journey must be short, medium or long')
+  }
+  return value
+}
+
+function readLevel(value: unknown): Level {
+  if (value === undefined) return 'easy'
+  if (value !== 'easy' && value !== 'medium' && value !== 'hard') {
+    throw new RangeError('Unknown level')
+  }
+  return value
+}
+
+function readHero(value: unknown): HeroType {
+  if (value === undefined) return 'scholar'
+  const type = heroTypes.find((name) => name === value)
+  if (!type) throw new RangeError('Unknown hero')
+  return type
+}
+
+/** Reads the options from the setup screen's values. */
+export function toDraugarOptions(values: OptionValues): DraugarOptions {
+  return { length: readLength(values.length), seed: null }
+}
+
+/** What each roll of chance is for, so no two share their numbers. */
+const purposes = {
+  child: 1,
+  paths: 2,
+  spell: 3,
+  strike: 4,
+  eyes: 5,
+  line: 6,
+} as const
+
+/** Chance at this point of the game: the same every time it is replayed. */
+const chance = (
+  { seed, thrown }: Pick<DraugarState, 'seed' | 'thrown'>,
+  purpose: keyof typeof purposes,
+) => seededRandom(mixSeed(seed, thrown, purposes[purpose]))
+
+const setHero = (
+  state: DraugarState,
+  id: PlayerId,
+  change: Partial<Hero>,
+): DraugarState => ({
+  ...state,
+  heroes: { ...state.heroes, [id]: { ...state.heroes[id], ...change } },
+})
+
+/** Changes every hero at once. */
+const mapHeroes = (
+  state: DraugarState,
+  change: (hero: Hero) => Hero,
+): DraugarState => ({
+  ...state,
+  heroes: Object.fromEntries(
+    Object.entries(state.heroes).map(([id, hero]) => [id, change(hero)]),
+  ),
+})
+
+function count(
+  state: DraugarState,
+  id: PlayerId,
+  add: Partial<HeroStats>,
+): DraugarState {
+  const stats = state.stats[id]
+  return {
+    ...state,
+    stats: {
+      ...state.stats,
+      [id]: {
+        darts: stats.darts + (add.darts ?? 0),
+        calmed: stats.calmed + (add.calmed ?? 0),
+        ways: stats.ways + (add.ways ?? 0),
+      },
+    },
+  }
+}
+
+const sumOver = (state: DraugarState, table: Record<Level, number>) =>
+  Object.values(state.heroes).reduce((sum, { level }) => sum + table[level], 0)
+
+/** A fresh turn for whoever is up; the sorcerer gets a new number. */
+function beginTurn(state: DraugarState): DraugarState {
+  const sorcerer = activeCraft(state.heroes[thrower(state)]) === 'sorcerer'
+  return {
+    ...state,
+    turnDarts: [],
+    turnEffects: [],
+    spell:
+      state.fight && sorcerer
+        ? SPELL_FROM +
+          Math.floor(chance(state, 'spell')() * (SPELL_TO - SPELL_FROM + 1))
+        : null,
+  }
+}
+
+const passTurn = (state: DraugarState): DraugarState => ({
+  ...state,
+  current: (state.current + 1) % state.players.length,
+})
+
+const emptyReport: Report = { turn: null, parted: null, met: null, eyes: false }
+
+const tell = (state: DraugarState, news: Partial<Report>): DraugarState => ({
+  ...state,
+  report: { ...(state.report ?? emptyReport), ...news },
+})
+
+function meet(state: DraugarState, foe: FoeId): DraugarState {
+  const glamur = foe === 'glamur'
+  const strength = glamur
+    ? Math.floor(
+        sumOver(state, GLAMUR_STRENGTH) * GLAMUR_SCALE[state.options.length],
+      ) +
+      GLAMUR_PER_GHOST * state.met.length
+    : sumOver(state, UNREST)
+  const fight: Fight = {
+    foe,
+    left: strength,
+    max: strength,
+    turns: 0,
+    helpers: glamur
+      ? state.met.filter(({ calm }) => calm).map(({ ghost }) => ghost)
+      : [],
+  }
+  // The child is on no map, so the party stays where it was.
+  const place = glamur || foe === 'child' ? state.place : foe
+  return beginTurn(tell({ ...state, place, fork: null, fight }, { met: foe }))
+}
+
+/** On to a crossroads, down the one path there is, or to Glámur. */
+function travel(state: DraugarState, earned: number): DraugarState {
+  const { met, options, place, childLeg } = state
+  const left = GHOSTS[options.length] - met.length
+  if (left === 0) return meet(state, 'glamur')
+  const paths = drawPaths(
+    {
+      from: place,
+      met: met.map(({ ghost }) => ghost),
+      left,
+      limit: ROADS_PER_LEG[options.length],
+      paths: earned,
+      child: childLeg === met.length,
+    },
+    chance(state, 'paths'),
+  )
+  if (paths.length === 1) return meet(state, paths[0])
+  return beginTurn({ ...state, fight: null, fork: { paths, again: false } })
+}
+
+function init(
+  options: DraugarOptions,
+  slots: readonly PlayerSlot[],
+): DraugarState {
+  const { seed } = options
+  if (slots.length === 0) throw new RangeError('The journey needs a hero')
+  if (seed === null) throw new RangeError('Set the seed with prepare() first')
+  // The party is one team in the record; here everyone takes their own turn.
+  const players = slots.map(({ playerId }) => playerId)
+  const child = chance({ seed, thrown: 0 }, 'child')
+  return travel(
+    {
+      options,
+      seed,
+      players,
+      heroes: Object.fromEntries(
+        slots.map((slot): [PlayerId, Hero] => [
+          slot.playerId,
+          {
+            type: readHero(slot.options?.hero),
+            level: readLevel(slot.options?.level),
+            courage: FULL_COURAGE,
+            bell: false,
+            low: false,
+          },
+        ]),
+      ),
+      current: 0,
+      thrown: 0,
+      place: 'start',
+      met: [],
+      childLeg:
+        child() < CHILD_CHANCE
+          ? Math.floor(child() * GHOSTS[options.length])
+          : null,
+      fork: null,
+      fight: null,
+      eyes: null,
+      turnDarts: [],
+      turnEffects: [],
+      spell: null,
+      cover: 0,
+      report: null,
+      outcome: null,
+      stats: Object.fromEntries(
+        players.map((id): [PlayerId, HeroStats] => [
+          id,
+          { darts: 0, calmed: 0, ways: 0 },
+        ]),
+      ),
+    },
+    FIRST_PATHS,
+  )
+}
+
+type Step = { state: DraugarState; effect: Effect }
+
+/** Takes unrest or strength from the foe. */
+function lower(state: DraugarState, fight: Fight, amount: number) {
+  const taken = Math.min(fight.left, amount)
+  const next: Fight = { ...fight, left: fight.left - taken }
+  return {
+    state: count({ ...state, fight: next }, thrower(state), { calmed: taken }),
+    raged: isRaging(next) && !isRaging(fight) && next.left > 0,
+  }
+}
+
+/** Notes a poor dart of the shepherd's, for the next one. */
+function noteLow(state: DraugarState, dart: Dart): DraugarState {
+  const id = thrower(state)
+  return activeCraft(state.heroes[id]) === 'shepherd'
+    ? setHero(state, id, { low: points(dart) < SHEPHERD_LOW })
+    : state
+}
+
+function calm(state: DraugarState, fight: Fight, dart: Dart): Step {
+  const { amount, way, helper, rhyme } = calming(state, fight, dart)
+  const { state: lowered, raged } = lower(state, fight, amount)
+  const helped =
+    helper && lowered.fight
+      ? {
+          ...lowered,
+          fight: {
+            ...lowered.fight,
+            helpers: lowered.fight.helpers.filter((ghost) => ghost !== helper),
+          },
+        }
+      : lowered
+  return {
+    state: noteLow(
+      count(helped, thrower(state), { ways: way || helper ? 1 : 0 }),
+      dart,
+    ),
+    effect: { kind: 'calm', amount, way, helper, rhyme, raged },
+  }
+}
+
+/** The points of the ghost's own throw at a hero. */
+function strikeAt(state: DraugarState, fight: Fight): number {
+  const random = chance(state, 'strike')
+  const { level } = state.heroes[thrower(state)]
+  const mild = fight.foe !== 'glamur' && ghosts[fight.foe].mild
+  const target = mild ? makeDart(10, 1) : makeDart(20, 3)
+  const darts = isRaging(fight) ? RAGE_DARTS : 1
+  let total = 0
+  for (let index = 0; index < darts; index++) {
+    total += points(scatter(target, GHOST_SPREAD[level], random))
+  }
+  return total
+}
+
+/** The hero with the least courage, among those who still have some. */
+function mostShaken(state: DraugarState): PlayerId | null {
+  const [least] = state.players
+    .filter((id) => isBrave(state.heroes[id]))
+    .sort((a, b) => state.heroes[a].courage - state.heroes[b].courage)
+  return least !== undefined && state.heroes[least].courage < FULL_COURAGE
+    ? least
+    : null
+}
+
+/**
+ * The third dart. A rhyme can still calm the ghost, and then it does not
+ * strike. Otherwise the bell rings first, the ghost strikes, and last come
+ * the sorcerer's price and the midwife's comfort.
+ */
+function defend(before: DraugarState, fight: Fight, dart: Dart): Step {
+  const id = thrower(before)
+  const craft = activeCraft(before.heroes[id])
+  const rhyme = rhymes(before, dart)
+  const guard = guardOf(before, dart)
+  const { state: rhymed, raged } = lower(before, fight, rhyme ? RHYME : 0)
+  let state = noteLow(rhymed, dart)
+  const effect = {
+    kind: 'defend' as const,
+    amount: rhyme ? RHYME : 0,
+    rhyme,
+    raged,
+    strike: 0,
+    blow: 0,
+    rang: false,
+    cover: false,
+    backfired: false,
+    comforted: null as PlayerId | null,
+  }
+  const now = state.fight
+  if (!now || now.left === 0) return { state, effect }
+
+  const turn = [...before.turnDarts, dart]
+  effect.rang = craft === 'ringer' && !turn.some(isMiss)
+  if (effect.rang) state = mapHeroes(state, (hero) => ({ ...hero, bell: true }))
+
+  // The blow. An outlaw stands outside the sailor's cover.
+  effect.strike = strikeAt(state, now)
+  const cover = craft === 'outlaw' ? 0 : state.cover
+  const bell = state.heroes[id].bell ? BELL : 0
+  effect.blow = Math.max(0, effect.strike - guard - cover - bell)
+  const spare = craft === 'sailor' ? Math.max(0, guard - effect.strike) : 0
+  effect.cover = spare > 0
+  state = { ...state, cover: spare }
+
+  effect.backfired =
+    before.spell !== null &&
+    !turn.some(({ segment }) => segment === before.spell)
+  const lost = effect.blow + (effect.backfired ? BACKFIRE : 0)
+  state = setHero(state, id, {
+    courage: Math.max(0, state.heroes[id].courage - lost),
+    bell: false,
+  })
+
+  if (activeCraft(state.heroes[id]) === 'midwife') {
+    effect.comforted = mostShaken(state)
+    if (effect.comforted !== null) {
+      const hero = state.heroes[effect.comforted]
+      const comfort = activeCraft(hero) === 'outlaw' ? OUTLAW_COMFORT : COMFORT
+      state = setHero(state, effect.comforted, {
+        courage: Math.min(FULL_COURAGE, hero.courage + comfort),
+      })
+    }
+  }
+  return { state, effect }
+}
+
+/** The ghost is calm, or has gone: gather courage and travel on. */
+function part(state: DraugarState, fight: Fight, ghost: GhostId): DraugarState {
+  const calmed = fight.left === 0
+  const meeting: Meeting = { ghost, calm: calmed }
+  const allTurns = TURNS_PER_PLAYER * state.players.length
+  const quick = fight.turns <= allTurns * QUICK_SHARE
+  const late = quick ? PATHS.quick : PATHS.late
+  const rested = mapHeroes(state, (hero) => ({
+    ...hero,
+    courage: isBrave(hero)
+      ? Math.min(FULL_COURAGE, hero.courage + REST)
+      : COURAGE_BACK,
+  }))
+  return travel(
+    tell(
+      { ...passTurn(rested), fight: null, met: [...state.met, meeting] },
+      { parted: meeting },
+    ),
+    calmed ? late : PATHS.never,
+  )
+}
+
+/** Glámur is down, and everyone must look away from his eyes. */
+function openEyes(state: DraugarState): DraugarState {
+  const random = chance(state, 'eyes')
+  const { players } = state
+  const lines = shuffle(curseLines, random)
+  return beginTurn(
+    tell(
+      {
+        ...passTurn(state),
+        fight: null,
+        eyes: {
+          targets: Object.fromEntries(
+            players.map((id) => [id, 1 + Math.floor(random() * 20)]),
+          ),
+          curses: Object.fromEntries(
+            players.map((id, index) => [id, lines[index % lines.length]]),
+          ),
+          escaped: {},
+        },
+      },
+      { eyes: true },
+    ),
+  )
+}
+
+const endedTurn = (
+  state: DraugarState,
+  foe: FoeId,
+  darts: Dart[],
+  effects: Effect[],
+  change: Partial<Turn> = {},
+): DraugarState =>
+  tell(state, {
+    turn: {
+      playerId: thrower(state),
+      foe,
+      darts,
+      effects,
+      fell: false,
+      escaped: null,
+      line: chance(state, 'line')(),
+      ...change,
+    },
+  })
+
+function throwInFight(
+  state: DraugarState,
+  fight: Fight,
+  dart: Dart,
+): DraugarState {
+  const id = thrower(state)
+  const length = turnLength(state)
+  const step = isDefending(state)
+    ? defend(state, fight, dart)
+    : calm(state, fight, dart)
+  const darts = [...state.turnDarts, dart]
+  const effects = [...state.turnEffects, step.effect]
+  const left = step.state.fight?.left ?? 0
+  if (left > 0 && darts.length < length) {
+    return { ...step.state, turnDarts: darts, turnEffects: effects }
+  }
+
+  const now: Fight = {
+    ...(step.state.fight ?? fight),
+    turns: fight.turns + 1,
+  }
+  const ended = endedTurn(
+    { ...step.state, fight: now },
+    fight.foe,
+    darts,
+    effects,
+    { fell: isBrave(state.heroes[id]) && !isBrave(step.state.heroes[id]) },
+  )
+  if (!Object.values(ended.heroes).some(isBrave)) {
+    return { ...ended, outcome: 'lost' }
+  }
+  if (now.foe === 'glamur') {
+    return left === 0 ? openEyes(ended) : beginTurn(passTurn(ended))
+  }
+  const outOfTime = now.turns >= TURNS_PER_PLAYER * state.players.length
+  return left === 0 || outOfTime
+    ? part(ended, now, now.foe)
+    : beginTurn(passTurn(ended))
+}
+
+/** Three darts at a number; the turn ends once it can only go one way. */
+function throwAtEyes(state: DraugarState, dart: Dart): DraugarState {
+  const { eyes } = state
+  if (!eyes) return state
+  const id = thrower(state)
+  const hit = dart.segment === eyes.targets[id]
+  const next: DraugarState = {
+    ...state,
+    turnDarts: [...state.turnDarts, dart],
+    turnEffects: [...state.turnEffects, { kind: 'look', hit }],
+  }
+  const missing = LOOK_AWAY[state.heroes[id].level] - looks(next)
+  const dartsLeft = DARTS_AT_EYES - next.turnDarts.length
+  if (missing > 0 && missing <= dartsLeft) return next
+
+  const escaped = { ...eyes.escaped, [id]: missing <= 0 }
+  const ended = endedTurn(
+    { ...next, eyes: { ...eyes, escaped } },
+    'glamur',
+    next.turnDarts,
+    next.turnEffects,
+    { escaped: missing <= 0 },
+  )
+  return Object.keys(escaped).length === state.players.length
+    ? { ...ended, turnDarts: [], turnEffects: [], outcome: 'won' }
+    : beginTurn(passTurn(ended))
+}
+
+/** Takes a path; a dart in no part of the board is thrown again. */
+function throwAtFork(state: DraugarState, dart: Dart): DraugarState {
+  const { fork } = state
+  if (!fork) return state
+  const path = chosenPath(fork, dart)
+  return path === null
+    ? { ...state, fork: { ...fork, again: true } }
+    : meet(state, path)
+}
+
+/**
+ * A dart at a crossroads chooses the path. With a ghost, two darts calm it
+ * and the third defends, and then the ghost throws a dart of its own, which
+ * is part of the hero's dart and not in the log. Last comes a throw each at
+ * Glámur's eyes.
+ */
+function applyDart(before: DraugarState, dart: Dart): DraugarState {
+  if (!isValidDart(dart)) throw new RangeError('Invalid dart')
+  if (isOver(before)) return before
+  const state = count(
+    { ...before, report: null, thrown: before.thrown + 1 },
+    thrower(before),
+    { darts: 1 },
+  )
+  if (state.fight) return throwInFight(state, state.fight, dart)
+  return state.eyes ? throwAtEyes(state, dart) : throwAtFork(state, dart)
+}
+
+function isOver(state: DraugarState): boolean {
+  return state.outcome !== null
+}
+
+export const draugar: GameModule<DraugarOptions, DraugarState> = {
+  id: 'draugar',
+  toOptions: toDraugarOptions,
+  prepare: (options, _slots, random) => ({
+    ...options,
+    seed: Math.floor(random() * 2 ** 32),
+  }),
+  init,
+  applyDart,
+  isOver,
+  currentThrower: thrower,
+  // Nobody is ahead of anyone: the app records the party as one team.
+  standings: (state) => state.players,
+  Scoreboard,
+  Status,
+  PlayerSummary,
+  Ending,
+  aim: draugarAim,
+  readingTime: (state) => (state.fork ? READING_MS : 0),
+}
