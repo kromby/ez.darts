@@ -12,7 +12,7 @@ type Props = {
   onClose(): void
 }
 
-/** The turn as a story, over the card until a tap or the next dart. */
+/** The turn as a story, over the card until it is closed. */
 function StoryPopup({ state, report, heroName, onClose }: Props) {
   const { t } = useTranslation('draugar')
   const dartName = useDartName()
@@ -28,7 +28,13 @@ function StoryPopup({ state, report, heroName, onClose }: Props) {
           <strong>{heading}</strong>
           {turn && <small>{turn.darts.map(dartName).join(' · ')}</small>}
         </p>
-        <button type="button" onClick={onClose}>
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation()
+            onClose()
+          }}
+        >
           {t('next')}
         </button>
       </div>

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import Slides, { type Slide } from './Slides'
 
-const slides: Slide[] = [
+const slides: [Slide, ...Slide[]] = [
   { key: 'one', content: 'First', skipLabel: 'Skip ahead', skipTo: 'three' },
   { key: 'two', content: 'Second', skipLabel: 'Skip ahead', skipTo: 'three' },
   { key: 'three', content: 'Third', skipLabel: 'Skip all' },

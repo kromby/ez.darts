@@ -1,10 +1,12 @@
 /* The height of the ghost's card, which the story may grow over. */
-:root {
+.foe,
+.stage {
   --foe-height: 88px;
 }
 
 @media (min-width: 768px) and (orientation: landscape) {
-  :root {
+  .foe,
+  .stage {
     --foe-height: 132px;
   }
 }
@@ -446,8 +448,9 @@
     height: 46px;
   }
 
+  /* The card gets narrow on a small tablet, and "Wrestle" is a long word. */
   .card [data-testid='remaining'] {
-    font-size: 72px;
+    font-size: clamp(28px, calc(11vw - 54px), 72px);
   }
 
   .party {

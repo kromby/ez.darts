@@ -1,4 +1,4 @@
-import { shuffle } from '../../components/PlayerSelection/selection'
+import { shuffle } from '../../engine/random'
 import type { GhostId } from './ghosts'
 
 /** A place on the map: a ghost's, or where the journey starts. */

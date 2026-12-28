@@ -149,6 +149,9 @@ function Glamur({ fight }: { fight: Fight }) {
         max={fight.max}
         label={t('strength')}
       />
+      {isRaging(fight) && (
+        <span className="sr-only">{t('notices.raging')}</span>
+      )}
       {waiting.length === 0 ? (
         <p className={styles.note}>{t('nobodyWaits')}</p>
       ) : (

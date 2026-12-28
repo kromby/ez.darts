@@ -804,6 +804,65 @@ describe('Ghost game in the app', () => {
     first.unmount()
   })
 
+  /** Everything until the state fits, thrown at the best target. */
+  function dartsUntil(fits: (state: DraugarState) => boolean) {
+    const slots = party('ringer', 'poet')
+    const { runner, states } = wholeGame('hard', 4, slots)
+    const count = states.findIndex(fits)
+    expect(count).toBeGreaterThan(0)
+    const { record: game } = runner.getSnapshot()
+    return {
+      ...game,
+      darts: game.darts.slice(0, count),
+      result: null,
+      summary: undefined,
+    }
+  }
+
+  it('waits for a tap when the story hides the paths', () => {
+    show(dartsUntil((state) => state.fork !== null && state.report !== null))
+    expect(screen.getByText('Einfalt')).toBeDisabled()
+    press('Áfram')
+    expect(screen.getByText('Einfalt')).toBeEnabled()
+  })
+
+  it('says how it goes with Glámur, who has no ways to aim for', () => {
+    const start = dartsUntil(
+      ({ fight }) => fight?.foe === 'glamur' && fight.helpers.length > 0,
+    )
+    const met = replay(draugar, start)
+    const board = (change: Partial<Fight>) => {
+      const fight = { ...met.fight, ...change } as Fight
+      const { container, unmount } = render(
+        <draugar.Scoreboard
+          state={{ ...met, fight }}
+          playerName={playerName}
+        />,
+      )
+      const text = container.textContent
+      unmount()
+      return text
+    }
+    const { max } = met.fight as Fight
+    expect(board({})).toContain('Kallaðu á draugana sem bíða')
+    expect(board({ helpers: [] })).toContain('Beittu öllu afli')
+    expect(board({ helpers: [], left: max / 2 })).toContain(
+      'Glámur er í ham og slær tvisvar',
+    )
+    for (const left of [max, max / 2]) {
+      expect(board({ helpers: [], left })).not.toContain('Miðaðu á leiðirnar')
+    }
+  })
+
+  it('lets the meters speak their values', () => {
+    show(record(undefined, ['S20']))
+    const unrest = screen.getByRole('meter', { name: 'Órói' })
+    expect(unrest).toHaveAttribute('aria-valuenow')
+    expect(unrest).not.toHaveAttribute('aria-valuetext')
+    const [courage] = screen.getAllByRole('meter', { name: 'Kjarkur' })
+    expect(courage).toHaveAttribute('aria-valuenow', '100')
+  })
+
   it('makes a computer wait while there is something to read', async () => {
     const slots: PlayerSlot[] = [
       { playerId: 'computer-easy-1', options: { hero: 'poet' } },

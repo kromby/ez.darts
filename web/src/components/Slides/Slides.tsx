@@ -13,7 +13,7 @@ export type Slide = {
 type Props = {
   /** What the slides are, for screen readers. */
   label: string
-  slides: readonly Slide[]
+  slides: readonly [Slide, ...Slide[]]
   nextLabel: string
   /** On the last slide, in place of `nextLabel`. */
   doneLabel: string

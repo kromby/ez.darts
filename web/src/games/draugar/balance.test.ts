@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { shuffle } from '../../components/PlayerSelection/selection'
 import { throwAt, type ComputerLevel } from '../../engine/computer'
+import { shuffle } from '../../engine/random'
 import { seededRandom } from '../../test/seededRandom'
 import { draugarAim } from './aim'
 import { draugar } from './draugar'

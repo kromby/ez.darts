@@ -13,7 +13,6 @@ const draugar = {
   defend: 'Verja',
   look: 'Líta undan',
   courage: 'Kjarkur',
-  courageLeft: 'Kjarkur: {{courage}} af {{max}}',
   courageLost: 'Hefur misst kjarkinn',
   unrest: 'Órói',
   strength: 'Þróttur',
@@ -177,7 +176,6 @@ const draugar = {
   },
   waiting: 'Bíða þess að hjálpa',
   nobodyWaits: 'Enginn draugur bíður lengur. Nú eruð það bara þið.',
-  rage: 'Glámur er í ham og slær tvisvar.',
   // Short lines on the card in the middle of a turn, and what to do next.
   notices: {
     way: '{{way}}!',
@@ -186,6 +184,8 @@ const draugar = {
     rhyme: 'Það rímar!',
     calm: 'Miðaðu á leiðirnar',
     wrestle: 'Kallaðu á draugana sem bíða',
+    alone: 'Beittu öllu afli',
+    raging: 'Glámur er í ham og slær tvisvar',
     defend: 'Há tala mildar höggið',
     bell: 'Hittu spjaldið og klukkan hringir',
     lost: 'Kjarkurinn er farinn, en þú heldur áfram',

@@ -10,7 +10,6 @@ const draugar: typeof is = {
   defend: 'Defend',
   look: 'Look away',
   courage: 'Courage',
-  courageLeft: 'Courage: {{courage}} of {{max}}',
   courageLost: 'Has lost courage',
   unrest: 'Unrest',
   strength: 'Strength',
@@ -111,7 +110,7 @@ const draugar: typeof is = {
     skip: 'Skip the introduction',
     skipHeroes: 'Skip the heroes',
     start: 'Set out',
-    introduce: '{{name}} ({{hero}}), introduce yourself.',
+    introduce: '{{name}}, {{hero}}: introduce yourself.',
     strengthLabel: 'Strength',
     weaknessLabel: 'Weakness',
     land: {
@@ -176,7 +175,6 @@ const draugar: typeof is = {
   },
   waiting: 'Waiting to help',
   nobodyWaits: 'No more ghosts are waiting. Now it is just you.',
-  rage: 'Glámur is raging and strikes twice.',
   notices: {
     way: '{{way}}!',
     helper: '{{ghost}} comes to help!',
@@ -184,6 +182,8 @@ const draugar: typeof is = {
     rhyme: 'It rhymes!',
     calm: 'Aim for the ways',
     wrestle: 'Call the ghosts who are waiting',
+    alone: 'Use all your strength',
+    raging: 'Glámur is raging and strikes twice',
     defend: 'A high number softens the blow',
     bell: 'Hit the board and the bell rings',
     lost: 'Your courage is gone, but you carry on',

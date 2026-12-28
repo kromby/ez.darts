@@ -23,6 +23,7 @@ import {
   activeCraft,
   isBrave,
   isDefending,
+  isRaging,
   looks,
   thrower,
   turnLength,
@@ -72,8 +73,10 @@ function useNotice(state: DraugarState, id: PlayerId): string {
       turnDarts.every(({ segment }) => segment !== 0)
     return t(ringing ? 'notices.bell' : 'notices.defend')
   }
-  const calling = fight?.foe === 'glamur' && fight.helpers.length > 0
-  return t(calling ? 'notices.wrestle' : 'notices.calm')
+  if (fight?.foe !== 'glamur') return t('notices.calm')
+  // He has no ways, only the ghosts who help.
+  if (fight.helpers.length > 0) return t('notices.wrestle')
+  return t(isRaging(fight) ? 'notices.raging' : 'notices.alone')
 }
 
 function effectText(effect: Effect): string {
@@ -146,8 +149,8 @@ function HeroTurn({ state, name }: CardProps) {
 /**
  * Big Keys ghosts: the party, the ghost with its ways, and the thrower's
  * card. A crossroads takes the card's place, and the story of each turn is
- * laid over it until a tap or the next dart. All at one height, so the pad
- * never moves.
+ * laid over it until a tap or the next dart; at a crossroads only a tap
+ * will do. All at one height, so the pad never moves.
  */
 function Scoreboard({
   state,
@@ -164,13 +167,15 @@ function Scoreboard({
   // undo past that, another dart gets a story of its own.
   const [closedAt, setClosedAt] = useState(-1)
   if (closedAt > thrown) setClosedAt(-1)
+  const atFork = fork !== null
   const popup = !intro && report !== null && closedAt !== thrown
 
   useEffect(() => {
-    if (intro) onHold?.('everyone')
+    // A story over the crossroads hides the paths, so nobody can choose yet.
+    if (intro || (popup && atFork)) onHold?.('everyone')
     else onHold?.(popup ? 'computer' : null)
     return () => onHold?.(null)
-  }, [intro, popup, onHold])
+  }, [intro, popup, atFork, onHold])
 
   const id = thrower(state)
   const heroName = (player: PlayerId) =>
@@ -195,11 +200,8 @@ function Scoreboard({
             kind="courage"
             value={courage}
             max={FULL_COURAGE}
-            label={
-              courage === 0
-                ? t('courageLost')
-                : t('courageLeft', { courage, max: FULL_COURAGE })
-            }
+            label={t('courage')}
+            valueText={courage === 0 ? t('courageLost') : undefined}
           />
         </span>
       ),

@@ -66,7 +66,7 @@ function Intro({ state, heroName, onDone }: Props) {
     skipTo: 'knock',
     content: <HeroCard state={state} id={id} name={heroName(id)} />,
   }))
-  const slides =
+  const slides: [Slide, ...Slide[]] =
     state.options.length === 'short'
       ? [
           story('short', t('intro.short.title'), t('intro.short.text')),
