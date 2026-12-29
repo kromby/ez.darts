@@ -1,9 +1,16 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace EzDarts.Api.Games;
 
-/// <summary>0 = miss; 1–20 and 25 (bull) are board segments.</summary>
-public record DartDto(int Segment, int Multiplier);
+/// <summary>
+/// 0 = miss; 1–20 and 25 (bull) are board segments. <paramref name="Alt"/> marks a dart thrown for the
+/// other of two choices, in a game that offers one; it is left out of the JSON when it is not set.
+/// </summary>
+public record DartDto(
+    int Segment,
+    int Multiplier,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Alt = false);
 
 public record ThrownDartDto(string PlayerId, DartDto Dart);
 

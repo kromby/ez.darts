@@ -11,14 +11,14 @@ import {
   activeCraft,
   calming,
   guardOf,
-  isDefending,
+  isChoosing,
   pathZones,
   rhymes,
   thrower,
   type DraugarState,
   type Zone,
 } from './rules'
-import { BACKFIRE, BELL, RHYME } from './tuning'
+import { BACKFIRE, BELL, RHYME, SHAKEN } from './tuning'
 
 /** Everything a computer considers aiming at. */
 const targets: readonly Dart[] = [
@@ -73,10 +73,10 @@ function aimsFor(level: ComputerLevel): Aim[] {
 }
 
 /** The target worth the most on average, as this level throws. */
-function best(level: ComputerLevel, worth: (dart: Dart) => number): Dart {
+function best(level: ComputerLevel, worth: (dart: Dart) => number) {
   const values: number[] = []
   const valueOf = (landed: Dart) => (values[bed(landed)] ??= worth(landed))
-  let choice = targets[0]
+  let target = targets[0]
   let highest = -Infinity
   for (const aim of aimsFor(level)) {
     const mean = aim.landings.reduce(
@@ -85,10 +85,10 @@ function best(level: ComputerLevel, worth: (dart: Dart) => number): Dart {
     )
     if (mean > highest) {
       highest = mean
-      choice = aim.target
+      target = aim.target
     }
   }
-  return choice
+  return { target, worth: highest }
 }
 
 /** The middle of each part of the board that chooses a path. */
@@ -103,7 +103,8 @@ const zoneMiddle: Record<Zone, number> = {
 /**
  * Where a computer aims: the middle of a path at a crossroads, its number
  * at Glámur's eyes, and otherwise what is worth the most on average with
- * the ways still open.
+ * the ways still open. With the last dart it goes on calming when that is
+ * worth more than the courage a defence would save.
  */
 export function draugarAim(state: DraugarState): Dart {
   const { fork, fight, eyes, seed, thrown, spell } = state
@@ -118,17 +119,24 @@ export function draugarAim(state: DraugarState): Dart {
   const level = parseComputer(id)?.level ?? 'easy'
   const missedSpell =
     spell !== null && !state.turnDarts.some(({ segment }) => segment === spell)
-  if (!isDefending(state)) {
-    return best(level, (landed) => calming(state, fight, landed).amount)
-  }
+  const calm = best(level, (landed) =>
+    Math.min(fight.left, calming(state, fight, landed).amount),
+  )
+  if (!isChoosing(state)) return calm.target
+
+  const { courage } = state.heroes[id]
+  const threat = state.threat ?? 0
   const canRing =
     activeCraft(state.heroes[id]) === 'ringer' && !state.turnDarts.some(isMiss)
-  return best(
+  const guard = best(
     level,
     (landed) =>
-      guardOf(state, landed) +
+      Math.min(threat, guardOf(state, landed)) +
       (rhymes(state, landed) ? RHYME : 0) +
       (canRing && !isMiss(landed) ? BELL * state.players.length : 0) +
       (missedSpell && landed.segment === spell ? BACKFIRE : 0),
   )
+  // Courage is dearer the less there is of it.
+  const saved = guard.worth * (courage - threat < SHAKEN ? 2 : 1)
+  return saved < calm.worth ? { ...calm.target, alt: true } : guard.target
 }

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import GameShell from '../../components/GameShell/GameShell'
 import { defaultValues, parseGameConfig } from '../../engine/config'
-import type { GameRecord, PlayerSlot } from '../../engine/game'
+import type { Hold, GameRecord, PlayerSlot } from '../../engine/game'
 import { createGameRecord, createGameRunner, replay } from '../../engine/runner'
 import i18n from '../../i18n'
 import { contribution } from '../../stats/rows'
@@ -15,19 +15,23 @@ import { heroName, type HeroType } from './heroes'
 import {
   chosenPath,
   curseOf,
-  isDefending,
+  isChoosing,
+  isLastDart,
   isNews,
   isRaging,
   thrower,
   totalFoes,
+  turnLength,
+  type Answer,
   type DraugarOptions,
   type DraugarState,
-  type Effect,
   type Fight,
   type Hero,
   type Report,
+  type Zero,
 } from './rules'
 import type { Length, Level } from './tuning'
+import type { Dart } from '../../engine/dart'
 
 const ids = ['anna', 'oli', 'eva', 'jon']
 
@@ -43,11 +47,22 @@ const withLevel = (slots: PlayerSlot[], level: Level): PlayerSlot[] =>
 
 const options = (length: Length = 'medium', seed = 7): DraugarOptions => ({
   length,
+  zero: 'hide',
   seed,
 })
 
+/** "S20+" is thrown for the other choice: to go on calming. */
+const thrown = (code: string): Dart =>
+  code.endsWith('+') ? { ...d(code.slice(0, -1)), alt: true } : d(code)
+
 const throwAll = (state: DraugarState, ...darts: string[]) =>
-  darts.reduce((next, dart) => draugar.applyDart(next, d(dart)), state)
+  darts.reduce((next, dart) => draugar.applyDart(next, thrown(dart)), state)
+
+/** Everyone who loses courage flees for good. */
+const fleeing = (state: DraugarState): DraugarState => ({
+  ...state,
+  options: { ...state.options, zero: 'flee' },
+})
 
 const withHero = (
   state: DraugarState,
@@ -77,6 +92,7 @@ function facing(
       left: max,
       max,
       turns: 0,
+      limit: 2 * slots.length,
       helpers: [],
       taken: { first: 0, second: 0, hidden: 0 },
       ...change,
@@ -87,23 +103,20 @@ function facing(
 const left = (state: DraugarState) => state.fight?.left ?? 0
 const calmed = (state: DraugarState, ...darts: string[]) =>
   left(state) - left(throwAll(state, ...darts))
-const lastEffects = (state: DraugarState): Effect[] =>
-  state.report?.turn?.effects ?? []
-
-function defence(state: DraugarState) {
-  const effect = lastEffects(state).at(-1)
-  if (effect?.kind !== 'defend') throw new Error('No defence')
-  return effect
+function answered(state: DraugarState): Answer {
+  const answer = state.report?.turn?.answer
+  if (!answer) throw new Error('No answer')
+  return answer
 }
 
-/** The first seed where the ghost's throw fits. */
+/** The first seed where the threat fits. */
 function seedWhere(
   play: (seed: number) => DraugarState,
-  fits: (strike: number) => boolean,
+  fits: (threat: number) => boolean,
 ): DraugarState {
   for (let seed = 1; seed < 500; seed++) {
     const state = play(seed)
-    if (fits(defence(state).strike)) return state
+    if (fits(answered(state).threat)) return state
   }
   throw new Error('No such seed')
 }
@@ -115,6 +128,7 @@ describe('Ghost game config', () => {
     expect(parsed.party).toBe(true)
     expect(toDraugarOptions(defaultValues(parsed.options))).toEqual({
       length: 'medium',
+      zero: 'hide',
       seed: null,
     })
     expect(defaultValues(parsed.playerOptions)).toEqual({
@@ -135,6 +149,9 @@ describe('Ghost game config', () => {
 
   it('refuses unknown values and a game without its chance settled', () => {
     expect(() => toDraugarOptions({ length: 'endless' })).toThrow(RangeError)
+    expect(() => toDraugarOptions({ length: 'short', zero: 'nap' })).toThrow(
+      RangeError,
+    )
     const slot = (values: Record<string, unknown>) => [
       { playerId: 'anna', options: values },
     ]
@@ -146,7 +163,10 @@ describe('Ghost game config', () => {
     )
     expect(() => draugar.init(options(), [])).toThrow(RangeError)
     expect(() =>
-      draugar.init({ length: 'short', seed: null }, party('poet')),
+      draugar.init(
+        { length: 'short', zero: 'hide', seed: null },
+        party('poet'),
+      ),
     ).toThrow(RangeError)
   })
 
@@ -159,17 +179,46 @@ describe('Ghost game config', () => {
 })
 
 describe('A turn', () => {
-  it('calms with two darts and defends with the third', () => {
-    const start = facing(party('poet', 'shepherd'))
-    const two = throwAll(start, 'S6', 'D10')
+  it('calms with two darts, and the last one defends or calms', () => {
+    const slots = party('poet', 'shepherd')
+    const seen = seedWhere(
+      (seed) => throwAll(facing(slots, {}, seed), 'S6', 'D10', 'S15'),
+      (threat) => threat > 20,
+    )
+    const two = throwAll(facing(slots, {}, seen.seed), 'S6', 'D10')
     expect(left(two)).toBe(1000 - 6 - 20)
-    expect(isDefending(two)).toBe(true)
-    const ended = throwAll(two, 'S15')
-    expect(left(ended)).toBe(left(two))
-    const { strike, blow } = defence(ended)
-    expect(blow).toBe(Math.max(0, strike - 7))
-    expect(ended.heroes.anna.courage).toBe(100 - blow)
-    expect(thrower(ended)).toBe('oli')
+    expect(isChoosing(two)).toBe(true)
+    // The threat is out before anyone chooses.
+    const threat = two.threat ?? 0
+    const defended = throwAll(two, 'S15')
+    expect(left(defended)).toBe(left(two))
+    expect(answered(defended)).toMatchObject({ defended: true, threat })
+    expect(defended.heroes.anna.courage).toBe(100 - (threat - 15))
+    expect(thrower(defended)).toBe('oli')
+
+    const open = throwAll(two, 'S15+')
+    expect(left(open)).toBe(left(two) - 15)
+    expect(answered(open)).toMatchObject({ defended: false, fright: threat })
+    expect(open.heroes.anna.courage).toBe(100 - threat)
+  })
+
+  it('goes on calming when there is no threat', () => {
+    const slots = party('ringer')
+    const missed = Array.from({ length: 500 }, (_, seed) =>
+      throwAll(facing(slots, {}, seed), 'M', 'M'),
+    ).find(({ threat }) => threat === 0)
+    if (!missed) throw new Error('The ghost never misses')
+    expect(isChoosing(missed)).toBe(false)
+    expect(calmed(missed, 'S6')).toBe(6)
+  })
+
+  it('has two darts with less than 20 of courage', () => {
+    const start = facing(party('ringer', 'poet'))
+    const shaken = withHero(start, 'anna', { courage: 19 })
+    expect(turnLength(shaken)).toBe(2)
+    expect(turnLength(withHero(start, 'anna', { courage: 20 }))).toBe(3)
+    expect(isLastDart(throwAll(shaken, 'S6'))).toBe(true)
+    expect(thrower(throwAll(shaken, 'S6', 'T20'))).toBe('oli')
   })
 
   it('adds 20 for each way, once a turn, and nothing for the bull', () => {
@@ -182,7 +231,7 @@ describe('A turn', () => {
     expect(calmed(start, 'D25')).toBe(50)
     expect(calmed(start, 'M')).toBe(0)
     // The next turn has its ways back.
-    const next = throwAll(start, 'S20', 'M', 'S20', 'M', 'M', 'S20')
+    const next = throwAll(start, 'S20', 'M', 'T20', 'M', 'M', 'T20')
     expect(calmed(next, 'S20')).toBe(40)
   })
 
@@ -209,9 +258,9 @@ describe('A turn', () => {
       let total = 0
       for (let seed = 1; seed <= 300; seed++) {
         const slots = withLevel(party('poet', 'poet'), level)
-        total += defence(
+        total += answered(
           throwAll(facing(slots, { foe }, seed), 'M', 'M', 'M'),
-        ).strike
+        ).threat
       }
       return total / 300
     }
@@ -227,10 +276,9 @@ describe('The heroes', () => {
     expect(calmed(facing(party('ringer')), 'S11')).toBe(11)
     const hit = seedWhere(
       (seed) => throwAll(facing(party('scholar'), {}, seed), 'M', 'M', 'S15'),
-      (strike) => strike > 10,
+      (threat) => threat > 10,
     )
-    // 15 → 7 → 3
-    expect(defence(hit).blow).toBe(defence(hit).strike - 3)
+    expect(answered(hit).fright).toBe(answered(hit).threat - 7)
   })
 
   it.each(['midwife', 'birthfather'] as const)(
@@ -241,8 +289,8 @@ describe('The heroes', () => {
       const shaken = withHero(start, 'oli', { courage: 20 })
       const after = throwAll(shaken, 'M', 'M', 'S1')
       expect(after.heroes.oli.courage).toBe(28)
-      expect(defence(after).comforted).toBe('oli')
-      // An outlaw accepts half of it, and the lost can't be reached.
+      expect(answered(after).comforted).toBe('oli')
+      // An outlaw accepts half of it, and those in hiding can't be reached.
       const outlaw = withHero(withHero(start, 'eva', { courage: 10 }), 'oli', {
         courage: 0,
       })
@@ -263,24 +311,24 @@ describe('The heroes', () => {
             facing(party('sailor', ...others), {}, seed),
             ...['M', 'M', 'T20'],
           ),
-        (strike) => strike < 20,
+        (threat) => threat > 0 && threat < 20,
       )
-    // 60 → 90 → 45, less the blow.
+    // 60 → 90, less the threat.
     const after = covered('poet')
-    const spare = 45 - defence(after).strike
+    const spare = 90 - answered(after).threat
     expect(after.cover).toBe(spare)
     const struck = throwAll(after, 'M', 'M', 'M')
-    expect(defence(struck).blow).toBe(
-      Math.max(0, defence(struck).strike - spare),
-    )
+    expect(answered(struck).threat).toBe(0)
     expect(struck.cover).toBe(0)
-    // An outlaw loses it; someone without courage leaves it for the next.
-    const outlaw = throwAll(covered('outlaw'), 'M', 'M', 'M')
-    expect(defence(outlaw).blow).toBe(defence(outlaw).strike)
-    expect(outlaw.cover).toBe(0)
-    const lost = covered('poet', 'poet')
-    const passed = throwAll(withHero(lost, 'oli', { courage: 0 }), 'M', 'M')
-    expect(passed.cover).toBe(lost.cover)
+    // An outlaw loses it.
+    const outlaw = seedWhere(
+      (seed) => throwAll(facing(party('outlaw'), {}, seed), 'M', 'M', 'M'),
+      (threat) => threat > 0,
+    )
+    const alone = facing(party('outlaw'), {}, outlaw.seed)
+    const uncovered = throwAll({ ...alone, cover: 90 }, 'M', 'M', 'M')
+    expect(answered(uncovered)).toEqual(answered(outlaw))
+    expect(uncovered.cover).toBe(0)
   })
 
   it('shepherd: a poor dart adds 10 to the next, and 40 is the most', () => {
@@ -289,7 +337,7 @@ describe('The heroes', () => {
     expect(calmed(start, 'S6', 'S13')).toBe(6 + 23)
     expect(calmed(start, 'S10', 'S13')).toBe(23)
     // From the defence dart into the next turn.
-    const next = throwAll(start, 'M', 'S13', 'S6')
+    const next = throwAll(start, 'M', 'S13', 'S6+')
     expect(calmed(next, 'S13')).toBe(23)
   })
 
@@ -318,12 +366,13 @@ describe('The heroes', () => {
   it('sorcerer: the number doubles everything, and missing it bites', () => {
     const start = { ...facing(party('sorcerer', 'poet')), spell: 20 }
     expect(calmed(start, 'S20')).toBe(80)
-    const guarded = throwAll(start, 'M', 'M', 'S20')
-    const { strike, blow, backfired } = defence(guarded)
-    expect(blow).toBe(Math.max(0, strike - 20))
-    expect(backfired).toBe(false)
-    const bitten = throwAll(start, 'M', 'M', 'S1')
-    expect(bitten.heroes.anna.courage).toBe(100 - defence(bitten).blow - 5)
+    const two = { ...throwAll(start, 'M', 'M'), threat: 50 }
+    expect(answered(throwAll(two, 'S20'))).toMatchObject({
+      fright: 10,
+      backfired: false,
+    })
+    const bitten = throwAll(two, 'S1')
+    expect(bitten.heroes.anna.courage).toBe(100 - 49 - 5)
     // Only the sorcerer has a number, from 10 to 20, drawn every turn.
     expect(bitten.spell).toBeNull()
     const numbers = new Set<number | null>()
@@ -341,69 +390,87 @@ describe('The heroes', () => {
     const rung = seedWhere(
       (seed) =>
         throwAll(facing(party('ringer', 'poet'), {}, seed), 'S6', 'S6', 'S1'),
-      (strike) => strike > 5,
+      (threat) => threat > 5,
     )
-    expect(defence(rung)).toMatchObject({ rang: true })
-    expect(defence(rung).blow).toBe(defence(rung).strike - 5)
+    const { rang, fright, threat } = answered(rung)
+    expect(rang).toBe(true)
+    expect(fright).toBe(Math.max(0, threat - 1 - 5))
     expect(rung.heroes.anna.bell).toBe(false)
     expect(rung.heroes.oli.bell).toBe(true)
-    const next = throwAll(rung, 'M', 'M', 'M')
-    expect(defence(next).blow).toBe(Math.max(0, defence(next).strike - 5))
-    expect(next.heroes.oli.bell).toBe(false)
+    const bare = withHero(rung, 'oli', { bell: false })
+    const [safer, raw] = [rung, bare].map(
+      (state) => throwAll(state, 'M', 'M').threat ?? 0,
+    )
+    expect(safer).toBe(Math.max(0, raw - 5))
+    expect(throwAll(rung, 'M', 'M', 'M').heroes.oli.bell).toBe(false)
     const silent = throwAll(facing(party('ringer')), 'S6', 'M', 'S6')
-    expect(defence(silent).rang).toBe(false)
+    expect(answered(silent).rang).toBe(false)
   })
 })
 
 describe('Losing courage', () => {
-  /** Anna's courage runs out in this turn. */
-  const annaLoses = (state: DraugarState) => {
-    const fragile = { ...state, spell: 20 }
-    return throwAll(withHero(fragile, 'anna', { courage: 1 }), 'M', 'M', 'M')
+  /** Whoever is up loses all courage in this turn. */
+  const loses = (state: DraugarState) => {
+    const id = thrower(state)
+    const fragile = withHero(state, id, { courage: 1 })
+    return throwAll({ ...throwAll(fragile, 'M'), threat: 30 }, 'M')
   }
+  const three = () => facing(party('ringer', 'poet', 'poet'))
 
-  it('leaves two darts at half, with the same ways and no blow', () => {
-    const lost = annaLoses(facing(party('sorcerer', 'poet', 'poet')))
+  it('hides the hero until the ghost is dealt with', () => {
+    const lost = loses(three())
     expect(lost.heroes.anna.courage).toBe(0)
     expect(lost.report?.turn?.fell).toBe(true)
-    const again = { ...lost, current: 0 }
-    expect(calmed(again, 'S20')).toBe(20)
-    expect(calmed(again, 'S5')).toBe(12)
-    const passed = throwAll(again, 'S20', 'M')
-    expect(thrower(passed)).toBe('oli')
-    expect(lastEffects(passed)).toHaveLength(2)
-    expect(passed.heroes.anna.courage).toBe(0)
+    expect(isNews(lost.report as Report)).toBe(true)
+    // The others go on without Anna.
+    const round = throwAll(lost, 'M', 'M', 'T20', 'M', 'M', 'T20')
+    expect(thrower(lost)).toBe('oli')
+    expect(thrower(round)).toBe('oli')
+    const near = { ...round, fight: { ...(round.fight as Fight), left: 1 } }
+    const after = throwAll(near, 'S20')
+    expect(after.heroes.anna.courage).toBe(30)
+    expect(after.report?.back).toEqual(['anna'])
   })
 
-  it('rests the craft, but the scholar still knows the hidden way', () => {
-    const lost = (hero: HeroType) =>
-      withHero(facing(party(hero, 'ringer')), 'anna', { courage: 0 })
-    expect(calmed(lost('scholar'), 'S11')).toBe(20)
-    expect(calmed(lost('outlaw'), 'S6')).toBe(3)
-    expect(calmed(lost('poet'), 'S6', 'S6')).toBe(6)
-    expect(calmed(lost('shepherd'), 'M', 'T17')).toBe(35)
+  it('or sends the hero away for good', () => {
+    const lost = loses(fleeing(three()))
+    const near = { ...lost, fight: { ...(lost.fight as Fight), left: 1 } }
+    const fork = throwAll(near, 'S20')
+    expect(fork.heroes.anna.courage).toBe(0)
+    expect(fork.report?.back).toEqual([])
+    // The next ghost is only as uneasy as the two of them make it.
+    const met = throwAll({ ...fork, fork: three().fork ?? fork.fork }, 'S20')
+    const zones = met.fight ? met : throwAll(met, 'S11')
+    expect(zones.fight).toMatchObject({ max: 190, limit: 4 })
   })
 
-  it('brings courage back when the meeting ends', () => {
-    const tired = withHero(
-      withHero(
-        facing(party('ringer', 'poet', 'poet'), { max: 30 }),
-        ...(['oli', { courage: 0 }] as const),
-      ),
-      ...(['eva', { courage: 50 }] as const),
-    )
-    const rested = throwAll(tired, 'S20')
-    expect(rested.heroes.oli.courage).toBe(30)
+  it('rests those who kept their courage', () => {
+    const tired = withHero(three(), 'eva', { courage: 50 })
+    const near = { ...tired, fight: { ...(tired.fight as Fight), left: 1 } }
+    const rested = throwAll(near, 'S20')
     expect(rested.heroes.eva.courage).toBe(60)
     expect(rested.heroes.anna.courage).toBe(100)
   })
 
-  it('is lost when nobody has courage left', () => {
-    const start = facing(party('sorcerer', 'poet'))
-    const lost = annaLoses(withHero(start, 'oli', { courage: 0 }))
-    expect(lost.outcome).toBe('lost')
-    expect(draugar.isOver(lost)).toBe(true)
-    expect(draugar.applyDart(lost, d('S20'))).toBe(lost)
+  it('sees the ghost off when everyone hides, and nobody is out', () => {
+    const start = withHero(three(), 'eva', { courage: 0 })
+    const alone = loses(loses(start))
+    expect(alone.met).toEqual([{ ghost: 'mori', calm: false }])
+    expect(alone.outcome).toBeNull()
+    expect(alone.players.map((id) => alone.heroes[id].courage)).toEqual([
+      30, 30, 30,
+    ])
+  })
+
+  it('is lost when everyone has fled, or hides from Glámur', () => {
+    const glamur = facing(party('ringer', 'poet'), { foe: 'glamur' })
+    const two = facing(party('ringer', 'poet'))
+    for (const start of [glamur, fleeing(two)]) {
+      const lost = loses(loses(start))
+      expect(lost.outcome).toBe('lost')
+      expect(draugar.isOver(lost)).toBe(true)
+      expect(draugar.applyDart(lost, d('S20'))).toBe(lost)
+    }
   })
 })
 
@@ -559,9 +626,6 @@ describe('Glámur', () => {
     expect(help('scholar', 'S3')).toBe(53)
     expect(help('outlaw', 'S3')).toBe(23)
     expect(help('sailor', 'S3', 'S20')).toBe(43 + 20)
-    const lost = withHero(start, 'anna', { courage: 0 })
-    expect(calmed(lost, 'S3')).toBe(21)
-    expect(throwAll(lost, 'S3').fight?.helpers).toHaveLength(2)
   })
 
   it('throws two darts once half his strength is gone', () => {
@@ -574,7 +638,7 @@ describe('Glámur', () => {
       let total = 0
       for (let seed = 1; seed <= 200; seed++) {
         const before = facing(slots, { foe: 'glamur', left: state }, seed)
-        total += defence(throwAll(before, 'M', 'M', 'M')).strike
+        total += answered(throwAll(before, 'M', 'M', 'M')).threat
       }
       return total / 200
     }
@@ -601,18 +665,28 @@ describe('Glámur’s eyes', () => {
     `S${state.eyes?.targets[thrower(state)]}`
 
   it('opens once he is down, for everyone in turn', () => {
-    const eyes = withHero(atEyes(), 'anna', { courage: 0 })
+    const eyes = atEyes()
     expect(eyes.report?.eyes).toBe(true)
     expect(thrower(eyes)).toBe('oli')
     const oli = throwAll(eyes, target(eyes))
     expect(oli.eyes?.escaped).toEqual({ oli: true })
     expect(oli.outcome).toBeNull()
-    // Those without courage throw too, with all three darts.
     expect(thrower(oli)).toBe('anna')
     const anna = throwAll(oli, 'M', 'M', 'M')
     expect(anna.outcome).toBe('won')
     expect(curseOf(anna, 'oli')).toBeNull()
     expect(curseOf(anna, 'anna')).toMatch(/^c\d$/)
+  })
+
+  it('brings those in hiding back, but not those who fled', () => {
+    const start = facing(party('ringer', 'poet'), { foe: 'glamur', left: 5 })
+    const gone = withHero(start, 'oli', { courage: 0 })
+    expect(throwAll(gone, 'S20').report?.back).toEqual(['oli'])
+    const eyes = throwAll(fleeing(gone), 'S20')
+    expect(thrower(eyes)).toBe('anna')
+    const won = throwAll(eyes, target(eyes))
+    expect(won.outcome).toBe('won')
+    expect(curseOf(won, 'oli')).toBeNull()
   })
 
   it.each([
@@ -664,12 +738,17 @@ function record(
 }
 
 /** A whole game, thrown by computers of a level. */
-function wholeGame(level: 'easy' | 'hard', seed: number, slots: PlayerSlot[]) {
+function wholeGame(
+  level: 'easy' | 'hard',
+  seed: number,
+  slots: PlayerSlot[],
+  zero: Zero = 'hide',
+) {
   const random = seededRandom(seed)
   const runner = createGameRunner(
     draugar,
     createGameRecord(draugar, {
-      options: options('medium', seed),
+      options: { ...options('medium', seed), zero },
       slots,
       configVersion: 1,
     }),
@@ -678,7 +757,8 @@ function wholeGame(level: 'easy' | 'hard', seed: number, slots: PlayerSlot[]) {
   while (!runner.getSnapshot().record.result) {
     const aim = draugarAim(runner.getSnapshot().state)
     // Poor throwers now and then miss the board altogether.
-    runner.throwDart(random() < (level === 'easy' ? 0.4 : 0.05) ? d('M') : aim)
+    const missed = random() < (level === 'easy' ? 0.4 : 0.05)
+    runner.throwDart(missed ? { ...aim, segment: 0, multiplier: 0 } : aim)
     states.push(runner.getSnapshot().state)
   }
   return { runner, states }
@@ -860,6 +940,66 @@ describe('Ghost game in the app', () => {
     }
   }
 
+  it('lets the hero choose what the last dart is for', () => {
+    const slots = party('ringer', 'poet')
+    const seed = Array.from({ length: 50 }, (_, index) => index).find((n) => {
+      const met = throwAll(draugar.init(options('short', n), slots), 'S20')
+      return (throwAll(met, 'M', 'M').threat ?? 0) > 0
+    })
+    const game = { ...record(slots, ['S20']), options: options('short', seed) }
+    const records: GameRecord<DraugarOptions>[] = []
+    render(
+      <GameShell
+        module={draugar}
+        record={game}
+        playerName={playerName}
+        onPlayAgain={vi.fn<() => void>()}
+        onExit={vi.fn<() => void>()}
+        onRecord={(next) => records.push(next)}
+      />,
+    )
+    const choice = (name: string) => screen.queryByRole('button', { name })
+    press('Áfram')
+    press('Framhjá')
+    expect(choice('Verjast')).not.toBeInTheDocument()
+    press('Framhjá')
+    expect(choice('Verjast')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Ógn')).toBeInTheDocument()
+    press('Róa')
+    expect(choice('Róa')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText(/Þú hlífir þér ekki: kjarkur −/)).toBeVisible()
+
+    // An undo forgets the choice, and so does the next dart.
+    press('Afturkalla')
+    press('Framhjá')
+    expect(choice('Verjast')).toHaveAttribute('aria-pressed', 'true')
+    press('Róa')
+    press('Framhjá')
+    press('Framhjá')
+    const { darts } = records[records.length - 1]
+    expect(darts.map(({ dart }) => dart.alt ?? false)).toEqual([
+      ...[false, false, false],
+      ...[true, false],
+    ])
+  })
+
+  it('says plainly that a hero has fled, and waits for a tap', () => {
+    const start = fleeing(facing(party('ringer', 'poet')))
+    const two = throwAll(withHero(start, 'anna', { courage: 20 }), 'M', 'M')
+    const fled = throwAll({ ...two, threat: 30 }, 'M')
+    const onHold = vi.fn<(hold: Hold | null) => void>()
+    render(
+      <draugar.Scoreboard
+        state={fled}
+        playerName={playerName}
+        onHold={onHold}
+      />,
+    )
+    expect(screen.getByText(/flýrð|aldrei framar/)).toBeInTheDocument()
+    expect(screen.getByText('Flúði')).toBeInTheDocument()
+    expect(onHold).toHaveBeenLastCalledWith('everyone')
+  })
+
   it('gives a calmed ghost the whole screen, until a tap', () => {
     show(dartsUntil((state) => state.report?.parted?.calm === true))
     const moment = screen.getByRole('dialog', { name: 'Ró komin á!' })
@@ -910,7 +1050,7 @@ describe('Ghost game in the app', () => {
     expect(board({})).toContain('Kallaðu á draugana sem bíða')
     expect(board({ helpers: [] })).toContain('Beittu öllu afli')
     expect(board({ helpers: [], left: max / 2 })).toContain(
-      'Glámur er í ham og slær tvisvar',
+      'Glámur er í ham og ógnar tvöfalt',
     )
     for (const left of [max, max / 2]) {
       expect(board({ helpers: [], left })).not.toContain('Miðaðu á leiðirnar')
@@ -984,7 +1124,8 @@ describe('Ghost game in the app', () => {
     for (const language of ['is', 'en']) {
       await i18n.changeLanguage(language)
       const slots = party('outlaw', 'sorcerer', 'ringer', 'sailor')
-      const { runner } = wholeGame('easy', 5, slots)
+      const zero = language === 'is' ? 'hide' : 'flee'
+      const { runner } = wholeGame('easy', 5, slots, zero)
       const { record: game } = runner.getSnapshot()
       for (let count = 1; count < game.darts.length; count += 3) {
         const view = show({

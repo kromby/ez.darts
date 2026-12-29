@@ -21,7 +21,11 @@ type Props = {
  */
 function Moment({ state, report, heroName, onClose }: Props) {
   const { t } = useTranslation('draugar')
-  const tell = useTelling(heroName, (id) => curseOf(state, id))
+  const tell = useTelling(
+    heroName,
+    (id) => curseOf(state, id),
+    state.options.zero,
+  )
   const dialog = useRef<HTMLDialogElement>(null)
   const next = useRef<HTMLButtonElement>(null)
   const { turn, parted } = report

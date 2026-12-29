@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { parseComputer, throwAt, undoCount } from '../../engine/computer'
-import { dart } from '../../engine/dart'
+import { dart, type Dart } from '../../engine/dart'
 import type { GameModule, GameRecord, Hold, PlayerId } from '../../engine/game'
 import DartPad from '../DartPad/DartPad'
 import HitCelebration from '../HitCelebration/HitCelebration'
@@ -33,6 +33,9 @@ type Props<TOptions, TState> = {
 
 /** Where a computer aims in a game without its own `aim`. */
 const T20 = dart(20, 3)
+
+const withAlt = (thrown: Dart, alt = false): Dart =>
+  alt ? { ...thrown, alt: true } : thrown
 
 /**
  * The in-game screen shared by every game: the module's scoreboard with the
@@ -70,12 +73,15 @@ function GameShell<TOptions, TState>({
   const level = computer?.level ?? null
   // The scoreboard has something open to read first.
   const [hold, setHold] = useState<Hold | null>(null)
+  // The other choice, for the dart it was made for and no other.
+  const [altAt, setAltAt] = useState<TState | null>(null)
+  const alt = altAt === state
   useEffect(() => {
     if (level === null || hold !== null) return undefined
     const delay = computerDelay + (module.readingTime?.(state) ?? 0)
     const timer = setTimeout(() => {
       const target = module.aim?.(state, record.options) ?? T20
-      runner.throwDart(throwAt(target, level, random))
+      runner.throwDart(withAlt(throwAt(target, level, random), target.alt))
     }, delay)
     return () => clearTimeout(timer)
   }, [
@@ -127,6 +133,8 @@ function GameShell<TOptions, TState>({
               playerColor={playerColor}
               hint={module.hint ? module.hint(state) : undefined}
               onHold={setHold}
+              alt={alt}
+              onAlt={(other) => setAltAt(other ? state : null)}
             />
           </div>
           <div className={styles.pad}>
@@ -136,7 +144,7 @@ function GameShell<TOptions, TState>({
                 t('computer.throwing', { name: playerName(thrower) })}
             </p>
             <DartPad
-              onDart={(thrown) => runner.throwDart(thrown)}
+              onDart={(thrown) => runner.throwDart(withAlt(thrown, alt))}
               onUndo={undo}
               canUndo={undoDarts > 0}
               locked={computer !== null}

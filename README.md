@@ -162,6 +162,8 @@ All chance, the ghosts' own throws included, comes from one seed settled when th
 
 The story only stops the game when there is news (`isNews` in `rules.ts`): someone comes or goes, a way is taken for the first or second time, or courage breaks. Any other turn is summed up in a line on the thrower's card. A calmed ghost gets the whole screen (`Moment.tsx`).
 
+Before a turn's last dart the ghost shows how much courage it threatens, and the hero defends or goes on calming. That choice is kept with the dart as `alt` (a plus in the API's compact dart log), so replay and undo know it; other games never set it. Below 20 courage a hero has two darts, and at 0 they hide until the foe is dealt with or flee for good, as set up before the game (`zero`).
+
 The scoreboard can hold the game while there is something to read, through `onHold`: `'computer'` stops only the computers, `'everyone'` the pad as well. Other games leave it out. The intro is `components/Slides`, which any game can use.
 
 ### Sign-in

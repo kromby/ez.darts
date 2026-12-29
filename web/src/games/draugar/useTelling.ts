@@ -3,20 +3,16 @@ import type { PlayerId } from '../../engine/game'
 import {
   isNewDeed,
   stepOf,
+  type Answer,
   type Curse,
-  type Effect,
   type Report,
   type Turn,
+  type Zero,
 } from './rules'
-import { GOOD_TURN, HEAVY_BLOW } from './tuning'
+import { GOOD_TURN, BIG_FRIGHT } from './tuning'
 
 /** A bit of story, sometimes about someone named first. */
 export type Telling = { key: string; about?: string; text: string }
-
-type Defence = Extract<Effect, { kind: 'defend' }>
-
-const defenceOf = (turn: Turn): Defence | undefined =>
-  turn.effects.find((effect) => effect.kind === 'defend')
 
 /** Lines that say the same, taken in turn so none comes back too soon. */
 const three = ['a', 'b', 'c'] as const
@@ -28,10 +24,10 @@ function pick<T>(lines: readonly T[], line: number): T {
   return lines[line % lines.length]
 }
 
-function blowKind({ strike, blow }: Defence) {
-  if (blow === 0) return 'none'
-  if (blow >= HEAVY_BLOW) return 'heavy'
-  return strike >= HEAVY_BLOW ? 'softened' : 'light'
+function frightKind({ threat, fright }: Answer) {
+  if (fright === 0) return 'none'
+  if (fright >= BIG_FRIGHT) return 'heavy'
+  return threat >= BIG_FRIGHT ? 'softened' : 'light'
 }
 
 /**
@@ -41,10 +37,11 @@ function blowKind({ strike, blow }: Defence) {
 export function useTelling(
   heroName: (id: PlayerId) => string,
   curseOf: (id: PlayerId) => Curse | null,
+  zero: Zero,
 ) {
   const { t } = useTranslation('draugar')
 
-  /** What the hero did with the first two darts. */
+  /** What the hero did with the calming darts. */
   function deeds({ foe, effects, line }: Turn): Telling[] {
     const calming = effects.filter((effect) => effect.kind === 'calm')
     const found = calming.flatMap((effect): Telling[] => {
@@ -66,22 +63,21 @@ export function useTelling(
     return [{ key: 'deed', text: t(`turn.${what}.${how}.${pick(five, line)}`) }]
   }
 
-  function blow(defence: Defence, line: number): string {
-    const kind = blowKind(defence)
+  function fright(answer: Answer, line: number): string {
+    const kind = frightKind(answer)
     switch (kind) {
       case 'none':
-        return t(`turn.blow.none.${pick(eight, line)}`)
+        return t(`turn.fright.none.${pick(eight, line)}`)
       case 'heavy':
-        return t(`turn.blow.heavy.${pick(five, line)}`)
+        return t(`turn.fright.heavy.${pick(five, line)}`)
       default:
-        return t(`turn.blow.${kind}.${pick(six, line)}`)
+        return t(`turn.fright.${kind}.${pick(six, line)}`)
     }
   }
 
   /** What else came of the turn, and how it was answered. */
-  function answer(turn: Turn, over: boolean): Telling[] {
-    const { effects, fell, line } = turn
-    const defence = defenceOf(turn)
+  function aftermath(turn: Turn, over: boolean): Telling[] {
+    const { answer, effects, fell, foe, line } = turn
     const said: Telling[] = []
     const say = (key: string, text: string) => said.push({ key, text })
     if (effects.some((e) => e.kind !== 'look' && e.rhyme)) {
@@ -91,16 +87,20 @@ export function useTelling(
     if (effects.some((e) => e.kind !== 'look' && e.raged)) {
       say('raged', t('turn.raged'))
     }
-    if (!defence) return said
-    if (defence.rang) say('rang', t('turn.rang'))
-    say('blow', blow(defence, line))
-    if (defence.cover) say('cover', t('turn.cover'))
-    if (defence.backfired) say('backfired', t('turn.backfired'))
-    if (fell) say('fell', t(`turn.fell.${pick(five, line)}`))
-    if (defence.comforted === turn.playerId) {
+    if (!answer) return said
+    if (answer.rang) say('rang', t('turn.rang'))
+    if (!answer.defended && answer.fright > 0) {
+      const what = foe === 'glamur' ? 'wrestle' : 'calm'
+      say('open', t(`turn.open.${what}.${pick(three, line)}`))
+    }
+    if (answer.threat > 0) say('fright', fright(answer, line))
+    if (answer.cover) say('cover', t('turn.cover'))
+    if (answer.backfired) say('backfired', t('turn.backfired'))
+    if (fell) say('fell', t(`turn.${zero}s.${pick(three, line)}`))
+    if (answer.comforted === turn.playerId) {
       say('comforted', t('turn.comfortedSelf'))
-    } else if (defence.comforted !== null) {
-      const name = heroName(defence.comforted)
+    } else if (answer.comforted !== null) {
+      const name = heroName(answer.comforted)
       say('comforted', t(`turn.comforted.${pick(three, line)}`, { name }))
     }
     return said
@@ -117,12 +117,12 @@ export function useTelling(
     ]
   }
 
-  return ({ turn, parted, met, eyes }: Report): Telling[] => {
+  return ({ turn, parted, back, met, eyes }: Report): Telling[] => {
     const told: Telling[] = []
     if (turn && turn.escaped !== null) told.push(...atEyes(turn))
     else if (turn) {
       const over = eyes || parted?.calm === true
-      told.push(...deeds(turn), ...answer(turn, over))
+      told.push(...deeds(turn), ...aftermath(turn, over))
     }
     if (parted) {
       const { ghost, calm } = parted
@@ -130,6 +130,10 @@ export function useTelling(
       told.push({ key: 'parted', text: t(`ghosts.${ghost}.${how}`) })
     }
     if (eyes) told.push({ key: 'falls', text: t('glamur.falls') })
+    for (const id of back) {
+      const name = heroName(id)
+      told.push({ key: `back-${id}`, text: t('turn.back', { name }) })
+    }
     if (met === 'glamur') {
       told.push({ key: 'met', text: t('glamur.appears') })
     } else if (met) {
