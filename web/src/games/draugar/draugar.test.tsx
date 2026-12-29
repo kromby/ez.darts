@@ -967,7 +967,7 @@ describe('Ghost game in the app', () => {
     expect(screen.getByText('Ógn')).toBeInTheDocument()
     press('Róa')
     expect(choice('Róa')).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText(/Þú hlífir þér ekki: kjarkur −/)).toBeVisible()
+    expect(screen.getByText(/Þú hlífir þér ekki: kjarkur −/u)).toBeVisible()
 
     // An undo forgets the choice, and so does the next dart.
     press('Afturkalla')
@@ -995,7 +995,7 @@ describe('Ghost game in the app', () => {
         onHold={onHold}
       />,
     )
-    expect(screen.getByText(/flýrð|aldrei framar/)).toBeInTheDocument()
+    expect(screen.getByText(/flýrð|aldrei framar/u)).toBeInTheDocument()
     expect(screen.getByText('Flúði')).toBeInTheDocument()
     expect(onHold).toHaveBeenLastCalledWith('everyone')
   })
