@@ -14,6 +14,8 @@ type Props = {
   /** What the slides are, for screen readers. */
   label: string
   slides: readonly [Slide, ...Slide[]]
+  /** Goes back to the slide before; not on the first one. */
+  backLabel: string
   nextLabel: string
   /** On the last slide, in place of `nextLabel`. */
   doneLabel: string
@@ -23,9 +25,16 @@ type Props = {
 /**
  * Something to read over the whole screen, one slide at a time: the story
  * before a game, or its rules. A tap anywhere goes on, and the reader can
- * always skip. What is behind it can't be used until it is closed.
+ * always go back or skip. What is behind it can't be used until it is closed.
  */
-function Slides({ label, slides, nextLabel, doneLabel, onDone }: Props) {
+function Slides({
+  label,
+  slides,
+  backLabel,
+  nextLabel,
+  doneLabel,
+  onDone,
+}: Props) {
   const [index, setIndex] = useState(0)
   const dialog = useRef<HTMLDialogElement>(null)
   const next = useRef<HTMLButtonElement>(null)
@@ -40,6 +49,7 @@ function Slides({ label, slides, nextLabel, doneLabel, onDone }: Props) {
   }, [])
 
   const goOn = () => (last ? onDone() : setIndex(index + 1))
+  const goBack = () => setIndex(Math.max(0, index - 1))
   function skip() {
     const target = slides.findIndex(({ key }) => key === slide.skipTo)
     if (target > index) setIndex(target)
@@ -52,15 +62,16 @@ function Slides({ label, slides, nextLabel, doneLabel, onDone }: Props) {
       className={styles.slides}
       aria-label={label}
       onClick={goOn}
+      onKeyDown={(event) => {
+        if (event.key === 'ArrowRight' && !last) goOn()
+        if (event.key === 'ArrowLeft') goBack()
+      }}
       onCancel={(event) => {
         event.preventDefault()
         skip()
       }}
     >
-      <div key={slide.key} className={styles.content} aria-live="polite">
-        {slide.content}
-      </div>
-      <div className={styles.actions}>
+      <div className={styles.top}>
         {!last && (
           <button
             type="button"
@@ -70,6 +81,22 @@ function Slides({ label, slides, nextLabel, doneLabel, onDone }: Props) {
             }}
           >
             {slide.skipLabel}
+          </button>
+        )}
+      </div>
+      <div key={slide.key} className={styles.content} aria-live="polite">
+        {slide.content}
+      </div>
+      <div className={styles.actions}>
+        {index > 0 && (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation()
+              goBack()
+            }}
+          >
+            {backLabel}
           </button>
         )}
         <button

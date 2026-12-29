@@ -16,6 +16,7 @@ function show() {
     <Slides
       label="Story"
       slides={slides}
+      backLabel="Back"
       nextLabel="Next"
       doneLabel="Start"
       onDone={onDone}
@@ -41,6 +42,21 @@ describe('Slides', () => {
     expect(onDone).not.toHaveBeenCalled()
     await user.click(button('Start'))
     expect(onDone).toHaveBeenCalledOnce()
+  })
+
+  it('goes back, but not from the first one', async () => {
+    const { user } = show()
+    const dialog = screen.getByRole('dialog')
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
+    fireEvent.keyDown(dialog, { key: 'ArrowLeft' })
+    expect(dialog).toHaveTextContent('First')
+    await user.click(button('Next'))
+    await user.click(button('Back'))
+    expect(dialog).toHaveTextContent('First')
+    fireEvent.keyDown(dialog, { key: 'ArrowRight' })
+    expect(dialog).toHaveTextContent('Second')
+    fireEvent.keyDown(dialog, { key: 'ArrowLeft' })
+    expect(dialog).toHaveTextContent('First')
   })
 
   it('skips to a slide, or closes them all', async () => {

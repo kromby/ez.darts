@@ -19,19 +19,22 @@ import FoeCard from './FoeCard'
 import { heroName as nameHero } from './heroes'
 import Intro from './Intro'
 import Meter from './Meter'
+import Moment from './Moment'
 import {
   activeCraft,
   isBrave,
   isDefending,
   isRaging,
   looks,
+  stepOf,
+  storyPages,
   thrower,
   turnLength,
   type DraugarState,
   type Effect,
 } from './rules'
 import StoryPopup from './StoryPopup'
-import { FULL_COURAGE, LOOK_AWAY } from './tuning'
+import { BACKFIRE, FULL_COURAGE, LOOK_AWAY } from './tuning'
 import styles from './Draugar.module.css'
 
 /** What the card says to do, dart by dart. */
@@ -48,12 +51,53 @@ function usePhase(state: DraugarState) {
   }
 }
 
-/** A short line on what the last dart set off, or on what to do now. */
-function useNotice(state: DraugarState, id: PlayerId): string {
+/** The turn before this one in a line: what it did, and what it cost. */
+function useRecap(heroName: (id: PlayerId) => string) {
   const { t } = useTranslation('draugar')
+  return ({ report, fight }: DraugarState): string | null => {
+    const turn = report?.turn
+    // Only while the same foe is there; otherwise that story is over.
+    if (!turn || !fight || report.met) return null
+    const name = heroName(turn.playerId)
+    let amount = 0
+    const parts: string[] = []
+    for (const effect of turn.effects) {
+      if (effect.kind === 'look') continue
+      amount += effect.amount
+      if (effect.kind === 'calm') continue
+      const lost = effect.blow + (effect.backfired ? BACKFIRE : 0)
+      parts.push(
+        lost > 0 ? t('recap.blow', { amount: lost }) : t('recap.dodged'),
+      )
+      if (effect.comforted !== null) {
+        const comforted = heroName(effect.comforted)
+        parts.push(t('recap.comforted', { name: comforted }))
+      }
+    }
+    const what = turn.foe === 'glamur' ? 'strength' : 'unrest'
+    const done =
+      amount > 0
+        ? t(`recap.${what}`, { name, amount })
+        : t(`recap.${what}Same`, { name })
+    return [done, ...parts].join(' · ')
+  }
+}
+
+/** A short line on what the last dart set off, or on what to do now. */
+function useNotice(
+  state: DraugarState,
+  id: PlayerId,
+  heroName: (id: PlayerId) => string,
+): string {
+  const { t } = useTranslation('draugar')
+  const lastTurn = useRecap(heroName)
   const { eyes, fight, heroes, turnDarts, turnEffects } = state
   if (eyes) return t('notices.look', { target: eyes.targets[id] })
   const last = turnEffects.at(-1)
+  if (!last) {
+    const recap = lastTurn(state)
+    if (recap) return recap
+  }
   if (last?.kind === 'calm') {
     if (last.raged) return t('notices.raged')
     if (last.helper) {
@@ -61,7 +105,8 @@ function useNotice(state: DraugarState, id: PlayerId): string {
       return t('notices.helper', { ghost })
     }
     if (last.way && fight && fight.foe !== 'glamur') {
-      const way = t(`ghosts.${fight.foe}.ways.${last.way}`)
+      const step = stepOf(last.taken)
+      const way = t(`ghosts.${fight.foe}.${step}.${last.way}`)
       return t('notices.way', { way })
     }
     if (last.rhyme) return t('notices.rhyme')
@@ -84,16 +129,19 @@ function effectText(effect: Effect): string {
   return effect.amount === 0 ? '–' : `−${effect.amount}`
 }
 
-type CardProps = { state: DraugarState; name: string }
+type CardProps = {
+  state: DraugarState
+  heroName(id: PlayerId): string
+}
 
 /** The thrower's card in a fight, or at Glámur's eyes. */
-function HeroTurn({ state, name }: CardProps) {
+function HeroTurn({ state, heroName }: CardProps) {
   const { t } = useTranslation('draugar')
   const { t: shared } = useTranslation()
   const dartName = useDartName()
   const phase = usePhase(state)
   const id = thrower(state)
-  const notice = useNotice(state, id)
+  const notice = useNotice(state, id, heroName)
   const { eyes, heroes, spell, turnDarts, turnEffects } = state
   const hero = heroes[id]
 
@@ -134,7 +182,7 @@ function HeroTurn({ state, name }: CardProps) {
   return (
     <div className={styles.card}>
       <CurrentCard
-        title={shared('game.throwing', { name })}
+        title={shared('game.throwing', { name: heroName(id) })}
         value={eyes ? eyes.targets[id] : phase.now}
         stats={stats}
         notice={notice}
@@ -148,9 +196,10 @@ function HeroTurn({ state, name }: CardProps) {
 
 /**
  * Big Keys ghosts: the party, the ghost with its ways, and the thrower's
- * card. A crossroads takes the card's place, and the story of each turn is
- * laid over it until a tap or the next dart; at a crossroads only a tap
- * will do. All at one height, so the pad never moves.
+ * card. A crossroads takes the card's place, and when there is a story to
+ * tell it is laid over it until a tap or the next dart; at a crossroads only
+ * a tap will do. All at one height, so the pad never moves. A calmed ghost
+ * gets the whole screen for a moment.
  */
 function Scoreboard({
   state,
@@ -161,21 +210,27 @@ function Scoreboard({
   const { t } = useTranslation('draugar')
   const { t: shared } = useTranslation()
   const { fork, heroes, met, outcome, players, report, stats, thrown } = state
+  const pages = report ? storyPages(report) : []
   // Only before the first dart, so a resumed game goes straight on.
   const [intro, setIntro] = useState(thrown === 0)
-  // How many darts were thrown when the story was last closed. After an
-  // undo past that, another dart gets a story of its own.
-  const [closedAt, setClosedAt] = useState(-1)
-  if (closedAt > thrown) setClosedAt(-1)
-  const atFork = fork !== null
-  const popup = !intro && report !== null && closedAt !== thrown
+  // How many pages have been read, and how many darts were thrown then.
+  // After an undo past that, another dart gets a story of its own.
+  const [read, setRead] = useState({ at: -1, pages: 0 })
+  if (read.at > thrown) setRead({ at: -1, pages: 0 })
+  const turned = read.at === thrown ? read.pages : 0
+  const page = intro ? undefined : pages.at(turned)
+  const close = () => setRead({ at: thrown, pages: turned + 1 })
+  const popup = page !== undefined
+  // A story over the crossroads hides the paths, and one with more to come
+  // would lose the rest to a dart, so nobody can throw past those.
+  const mustRead =
+    popup && (page.moment || fork !== null || turned < pages.length - 1)
 
   useEffect(() => {
-    // A story over the crossroads hides the paths, so nobody can choose yet.
-    if (intro || (popup && atFork)) onHold?.('everyone')
+    if (intro || mustRead) onHold?.('everyone')
     else onHold?.(popup ? 'computer' : null)
     return () => onHold?.(null)
-  }, [intro, popup, atFork, onHold])
+  }, [intro, popup, mustRead, onHold])
 
   const id = thrower(state)
   const heroName = (player: PlayerId) =>
@@ -221,20 +276,29 @@ function Scoreboard({
             name={heroName(id)}
           />
         ) : (
-          <HeroTurn state={state} name={heroName(id)} />
+          <HeroTurn state={state} heroName={heroName} />
         )}
-        {popup && (
+        {page && !page.moment && (
           <StoryPopup
+            key={turned}
             state={state}
-            report={report}
+            report={page.report}
             heroName={heroName}
-            onClose={() => setClosedAt(thrown)}
+            onClose={close}
           />
         )}
       </div>
       <div className={styles.party}>
         <SideList heading={shared('game.party')} sides={sides} />
       </div>
+      {page?.moment && (
+        <Moment
+          state={state}
+          report={page.report}
+          heroName={heroName}
+          onClose={close}
+        />
+      )}
       {intro && (
         <Intro
           state={state}

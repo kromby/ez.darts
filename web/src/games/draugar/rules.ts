@@ -68,7 +68,16 @@ export type Fight = {
   turns: number
   /** Ghosts waiting to help against Glámur, in the order they were met. */
   helpers: GhostId[]
+  /** How often each way has been taken with this ghost, by anyone. */
+  taken: Record<Way, number>
 }
+
+/**
+ * A way is a thing done once, such as letting the boy in; whoever comes next
+ * goes on from there, such as warming him by the fire.
+ */
+export type Step = 'ways' | 'then'
+export const stepOf = (taken: number): Step => (taken === 0 ? 'ways' : 'then')
 
 export type Fork = {
   /** Two or three. */
@@ -99,6 +108,8 @@ export type Effect =
       kind: 'calm'
       amount: number
       way: Way | null
+      /** How often the way had been taken before. */
+      taken: number
       helper: GhostId | null
       rhyme: boolean
       /** Glámur lost half his strength with this dart. */
@@ -131,7 +142,7 @@ export type Turn = {
   fell: boolean
   /** Set at Glámur's eyes. */
   escaped: boolean | null
-  /** From 0 up to 1, to pick between lines that say the same. */
+  /** Counts the turns, so lines that say the same take turns too. */
   line: number
 }
 
@@ -146,6 +157,48 @@ export type Report = {
   eyes: boolean
 }
 
+/** A way nobody has heard the story of yet with this ghost. */
+export const isNewDeed = (effect: Effect) =>
+  effect.kind === 'calm' && effect.way !== null && effect.taken < 2
+
+/**
+ * Whether there is a story to stop for. Most turns only move the bars, and
+ * a line on the card says enough about those.
+ */
+export function isNews({ turn, parted, met, eyes }: Report): boolean {
+  if (parted || met || eyes) return true
+  if (!turn) return false
+  return (
+    turn.fell ||
+    turn.escaped !== null ||
+    turn.effects.some(
+      (effect) =>
+        isNewDeed(effect) ||
+        (effect.kind !== 'look' && effect.raged) ||
+        (effect.kind === 'calm' && effect.helper !== null),
+    )
+  )
+}
+
+/** One thing to read, and then the next. */
+export type Page = {
+  /** A ghost is calm or Glámur is down, which deserves the whole screen. */
+  moment: boolean
+  report: Report
+}
+
+/** The story so far, with whoever comes next on a page of their own. */
+export function storyPages(report: Report): Page[] {
+  if (!isNews(report)) return []
+  const { parted, met, eyes } = report
+  const moment = eyes || parted?.calm === true
+  if (!parted || !met) return [{ moment, report }]
+  return [
+    { moment, report: { ...report, met: null } },
+    { moment: false, report: { turn: null, parted: null, met, eyes: false } },
+  ]
+}
+
 export type DraugarState = {
   options: DraugarOptions
   seed: number
@@ -156,6 +209,8 @@ export type DraugarState = {
   current: number
   /** Darts thrown so far; with the seed it settles all chance. */
   thrown: number
+  /** Turns finished so far, at every foe. */
+  turns: number
   place: Place
   met: Meeting[]
   /** The leg the child waits on, from 0; `null` in most games. */

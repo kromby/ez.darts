@@ -50,13 +50,13 @@ describe('The journey', () => {
     'always meets its ghosts and ends in reach of Glámur: %s',
     (length) => {
       const limit = ROADS_PER_LEG[length]
-      for (let seed = 1; seed <= 60; seed++) {
+      for (let seed = 1; seed <= 400; seed++) {
         const random = seededRandom(seed)
         const met: GhostId[] = []
         let at: Place = 'start'
         const childLeg = seed % 3 === 0 ? seed % GHOSTS[length] : -1
         while (met.length < GHOSTS[length]) {
-          const earned = 1 + Math.floor(random() * 3)
+          const earned = 2 + Math.floor(random() * 2)
           const child = met.length === childLeg
           const paths = drawPaths(
             {
@@ -69,7 +69,8 @@ describe('The journey', () => {
             },
             random,
           )
-          expect(paths.length).toBeGreaterThan(0)
+          // Always something to choose between, however far it takes them.
+          expect(paths.length).toBeGreaterThanOrEqual(2)
           expect(paths.length).toBeLessThanOrEqual(child ? 3 : earned)
           expect(new Set(paths).size).toBe(paths.length)
           expect(met).not.toContainEqual(paths[0])

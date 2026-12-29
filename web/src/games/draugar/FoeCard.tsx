@@ -14,6 +14,7 @@ import {
   helperQuarter,
   isRaging,
   knownWays,
+  stepOf,
   thrower,
   totalFoes,
   usedWays,
@@ -86,6 +87,9 @@ function Ghost({
   const { type } = state.heroes[thrower(state)]
   const known = knownWays(type)
   const used = usedWays(state)
+  // A way taken in this turn keeps its name until the next one.
+  const taken = { ...fight.taken }
+  for (const way of used) taken[way]--
   // Only the scholar sees the hidden way.
   const shown = (['first', 'second', 'hidden'] as const).filter(
     (way) => way !== 'hidden' || craftOf(type) === 'scholar',
@@ -118,7 +122,7 @@ function Ghost({
         {ways.map(({ way, quarter, state: open }) => (
           <li key={way} data-state={open} data-hidden={way === 'hidden'}>
             <Direction quarter={quarter} />
-            <span>{t(`ghosts.${ghost}.ways.${way}`)}</span>
+            <span>{t(`ghosts.${ghost}.${stepOf(taken[way])}.${way}`)}</span>
             <span className="sr-only"> ({t(`wayStates.${open}`)})</span>
           </li>
         ))}

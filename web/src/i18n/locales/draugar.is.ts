@@ -24,6 +24,7 @@ const draugar = {
   calmed: 'Róað',
   waysFound: 'Leiðir',
   next: 'Áfram',
+  back: 'Til baka',
   heroes: {
     scholar: 'Fræðaþulur',
     midwife: 'Ljósmóðir',
@@ -177,6 +178,23 @@ const draugar = {
   waiting: 'Bíða þess að hjálpa',
   nobodyWaits: 'Enginn draugur bíður lengur. Nú eruð það bara þið.',
   // Short lines on the card in the middle of a turn, and what to do next.
+  // The last turn in short, when there is no more of a story to it.
+  recap: {
+    unrest: '{{name}}: órói −{{amount}}',
+    strength: '{{name}}: þróttur −{{amount}}',
+    unrestSame: '{{name}}: órói óbreyttur',
+    strengthSame: '{{name}}: þróttur óbreyttur',
+    blow: 'kjarkur −{{amount}}',
+    dodged: 'slapp við höggið',
+    comforted: '{{name}} fær kjark',
+  },
+  // A ghost is calm, or Glámur is down.
+  moment: {
+    calmed: 'Ró komin á!',
+    helps: 'Þið eigið bandamann gegn Glámi.',
+    rest: 'Þið hvílist og safnið kjarki.',
+    fallen: 'Glámur fellur!',
+  },
   notices: {
     way: '{{way}}!',
     helper: '{{ghost}} kemur til hjálpar!',
@@ -198,16 +216,22 @@ const draugar = {
         a: 'Þú leitar að orðum, en þau koma ekki.',
         b: 'Þú kallar út í myrkrið. Vindurinn tekur orðin.',
         c: 'Þú stígur fram og gleymir hvað þú ætlaðir að segja.',
+        d: 'Þú opnar munninn, en röddin bregst.',
+        e: 'Orðin koma í vitlausri röð. Enginn skilur þau, síst þú.',
       },
       little: {
         a: 'Þú segir nokkur lágmælt orð. Það er hlustað, en bara með öðru eyranu.',
         b: 'Þú raular lítið lag. Það hjálpar svolítið.',
         c: 'Þú réttir fram höndina og bíður. Eitthvað mýkist.',
+        d: 'Þú kinkar kolli og brosir. Það er byrjun.',
+        e: 'Þú spyrð einnar spurningar og færð hálft svar.',
       },
       much: {
         a: 'Þú talar lengi og rólega. Það verður hljóðara í kringum ykkur.',
         b: 'Þú stendur kyrr og hlustar. Smám saman kyrrist allt.',
         c: 'Þú finnur réttu orðin og segir þau hægt.',
+        d: 'Þú segir frá þínu eigin fólki. Það er hlustað á hvert orð.',
+        e: 'Þú bíður þar til mesta ólgan er búin og talar þá.',
       },
     },
     wrestle: {
@@ -215,16 +239,22 @@ const draugar = {
         a: 'Þú grípur í tómt. Glámur er þar ekki lengur.',
         b: 'Þú hleypur á hann og það er eins og að hlaupa á vegg.',
         c: 'Þú rennur til á gólfinu og missir af honum.',
+        d: 'Þú seilist eftir honum og grípur í kalt loft.',
+        e: 'Hann ýtir þér frá sér með annarri hendi.',
       },
       little: {
         a: 'Þú nærð taki, en hann hristir þig af sér.',
         b: 'Þú hangir í öðrum handleggnum. Hann tekur varla eftir því.',
         c: 'Þú spyrnir í gólfið. Glámur hikar.',
+        d: 'Þú nærð í feldinn hans, en hann rífur sig lausan.',
+        e: 'Þú setur öxlina í hann. Hann færist um þumlung.',
       },
       much: {
         a: 'Þú nærð góðu taki og Glámur hrökklast aftur.',
         b: 'Þú tekur undir hann af öllu afli. Það brakar í gólfinu.',
         c: 'Þú heldur. Í fyrsta sinn þarf Glámur að hafa fyrir þessu.',
+        d: 'Þú fellir hann á annað hnéð. Hann er fljótur upp, en hann fann fyrir því.',
+        e: 'Þú rekur hann upp að veggnum svo syngur í viðunum.',
       },
     },
     rhyme: 'Vísan rímar og það slær þögn á allt.',
@@ -232,38 +262,60 @@ const draugar = {
     rang: 'Klukkan hringir og hljómurinn leggst yfir ykkur öll.',
     backfired: 'Galdurinn bítur til baka og þig svíður í fingurna.',
     cover: 'Þú stendur svo fast fyrir að næsta hetja fær skjól.',
-    comforted: 'Svo er kveikt á ljósi. {{name}} andar léttar.',
+    comforted: {
+      a: 'Þú talar kjark í hópinn. {{name}} hressist mest.',
+      b: '{{name}} fær hlýtt orð frá þér og aftur svolítinn kjark.',
+      c: 'Þú gefur þér tíma til að hughreysta. {{name}} fær kjark á ný.',
+    },
+    comfortedSelf: 'Þú dregur andann djúpt og safnar kjarki á ný.',
     fell: {
       a: 'Þá brestur kjarkurinn. Þú ferð hvergi, en hendurnar skjálfa.',
       b: 'Nú er kjarkurinn búinn. Hin færa sig nær þér.',
       c: 'Þú missir kjarkinn og sest niður. Röddin er samt enn þín.',
+      d: 'Þig langar heim. Þú ferð ekki, en röddin er orðin lág.',
+      e: 'Hnén gefa sig. Einhver tekur í höndina á þér.',
     },
     blow: {
       none: {
         a: 'Það er slegið til þín, en þú víkur þér undan.',
         b: 'Höggið kemur og þú stendur það af þér.',
         c: 'Þú býst til varnar og ekkert hittir þig.',
+        d: 'Þú beygir þig og höggið fer yfir höfuðið á þér.',
+        e: 'Þú stígur til hliðar á síðustu stundu.',
+        f: 'Þú sérð höggið koma og ert hvergi nærri þegar það lendir.',
+        g: 'Þú hoppar aftur á bak og höggið lendir á engu.',
+        h: 'Þú skýst undir höndina og kemur upp hinum megin.',
       },
       light: {
         a: 'Köld hönd strýkst við öxlina á þér. Þér bregður, en ekki meira.',
         b: 'Eitthvað ýtir við þér og þú hrökklast eitt skref aftur.',
         c: 'Eitthvað slæst í þig í myrkrinu. Þú sleppur með skrámu.',
+        d: 'Þú víkur þér undan, en ekki alveg nógu langt.',
+        e: 'Höggið rétt strýkst við þig um leið og þú snýrð þér undan.',
+        f: 'Það er gripið í ermina á þér og hún rifnar.',
       },
       softened: {
-        a: 'Draugurinn greiðir þér þungt högg, en brynjan ver þig og þú sleppur með smá mar.',
+        a: 'Þú færð þungt högg, en þykkt vaðmálið tekur það mesta og þú sleppur með smá mar.',
         b: 'Höggið er þungt, en þú sást það koma og stendur það af þér.',
         c: 'Þungt högg kemur úr myrkrinu. Þú tekur það á þig og stendur enn.',
+        d: 'Þú veltir þér undan mesta þunganum og stendur strax upp.',
+        e: 'Þú berð höndina fyrir þig. Þig svíður undan, en þú stendur.',
+        f: 'Þú hörfar um leið og höggið kemur og það missir mesta kraftinn.',
       },
       heavy: {
-        a: 'Þungt högg hendir þér í vegginn. Það tekur tíma að standa upp.',
+        a: 'Þungt högg fellir þig til jarðar. Það tekur tíma að standa upp.',
         b: 'Kuldinn fer í gegnum þig allt inn að beini.',
         c: 'Höggið kemur áður en þú sérð það. Allt hringsnýst.',
+        d: 'Þú víkur þér í öfuga átt og færð höggið beint á þig.',
+        e: 'Loftið fer úr þér og um stund heyrir þú ekkert.',
       },
     },
     escaped: {
       a: 'Þú lítur undan í tíma. Tunglið skín á gólfið, ekkert annað.',
       b: 'Þú lokar augunum og opnar þau ekki fyrr en allt er hljótt.',
       c: 'Þú horfir á skóna þína. Þeir hafa aldrei verið fallegri.',
+      d: 'Þú snýrð þér undan og telur upp að tíu.',
+      e: 'Þú grípur fyrir augun. Röddin þagnar.',
     },
     cursed: 'Glámur horfir á þig.',
   },
@@ -293,7 +345,7 @@ const draugar = {
       name: 'Skerflóðs-Móri',
       path: 'Að flóðinu við ströndina, þar sem drengur sást í þokunni',
       appears:
-        'Barið er í þilið, lágt og aftur og aftur. Úti stendur drengur í mórauðri peysu og vatnið lekur af honum.',
+        'Þið gistið í kofa við ströndina. Barið er í þilið, lágt og aftur og aftur. Úti stendur svangur drengur í mórauðri peysu og vatnið lekur af honum.',
       calmed:
         'Drengurinn sest við eldinn. Eftir smástund er sætið autt og gólfið þurrt.',
       gone: 'Drengurinn snýr sér við og gengur út í mýrina. Enginn kallaði á eftir honum.',
@@ -311,12 +363,25 @@ const draugar = {
         hidden:
           'Þú segir nafnið hans. Langt er síðan nokkur gerði það. Hann lítur upp.',
       },
+      // Once a way is taken, whoever comes next goes on from there.
+      then: {
+        first: 'Hlýja honum við eldinn',
+        second: 'Gefa honum meira',
+        hidden: 'Spyrja um fólkið hans',
+      },
+      thenHits: {
+        first:
+          'Þú vísar honum að eldinum og leggur teppi yfir axlirnar á honum. Það fer að rjúka úr peysunni.',
+        second: 'Þú fyllir skálina aftur. Í þetta sinn borðar hann hægt.',
+        hidden:
+          'Þú spyrð hvaðan hann er. Hann nefnir bæ sem er löngu kominn í eyði.',
+      },
     },
     gunnar: {
       name: 'Gunnar á Hlíðarenda',
       path: 'Upp í hlíðina fögru, þar sem einhver kveður á nóttunni',
       appears:
-        'Haugurinn stendur opinn og ljós loga inni. Þar situr Gunnar, horfir á tunglið og kveður. Hann er glaður, en hann er einn.',
+        'Þið standið úti í hlíðinni. Haugurinn er opinn og ljós loga inni. Þar situr Gunnar, horfir á tunglið og kveður. Hann er glaður, en hann er einn.',
       calmed: 'Gunnar brosir og hallar sér aftur. Haugurinn lokast hljóðlega.',
       gone: 'Ský dregur fyrir tunglið. Haugurinn er lokaður og enginn kveður lengur.',
       helps: 'Kveður úti í myrkrinu. Glámur lítur við.',
@@ -333,12 +398,25 @@ const draugar = {
         hidden:
           'Þú segir honum að hans hafi verið hefnt. Gunnar þegir um stund. Svo hlær hann lágt.',
       },
+      then: {
+        first: 'Kveða á móti',
+        second: 'Spyrja um hlíðina',
+        hidden: 'Segja frá vinum hans',
+      },
+      thenHits: {
+        first:
+          'Þú kveður á móti honum. Það stuðlar varla, en Gunnar slær taktinn á hnéð.',
+        second:
+          'Þú spyrð hvort hlíðin sé enn jafn fögur. „Fegurri,“ segir Gunnar.',
+        hidden:
+          'Þú segir honum frá vinum hans sem gleymdu honum aldrei. Gunnar hallar sér nær.',
+      },
     },
     joka: {
       name: 'Höfðabrekku-Jóka',
       path: 'Undir brekkuna við sandinn, þar sem sungið er í myrkrinu',
       appears:
-        'Kona syngur í myrkrinu, hátt og hreint. Svo þagnar hún. „Er Þorsteinn með ykkur?“ spyr hún.',
+        'Þið gangið með fram sandinum. Kona syngur í myrkrinu, hátt og hreint. Svo þagnar hún. „Er Þorsteinn með ykkur? Hann elskaði dóttur mína og því gleymi ég aldrei.“',
       calmed:
         'Jóka lýkur sálminum og röddin fjarar út. Nú sefur fólkið á bænum.',
       gone: 'Jóka strunsar burt. Söngurinn heyrist lengi, og hann er reiður.',
@@ -356,12 +434,24 @@ const draugar = {
         hidden:
           'Þú réttir henni gömlu bókina. Hún flettir varlega og finnur síðuna sína.',
       },
+      then: {
+        first: 'Syngja annan sálm',
+        second: 'Minna hana á dótturina',
+        hidden: 'Fletta með henni',
+      },
+      thenHits: {
+        first: 'Þú byrjar á næsta sálmi. Jóka tekur neðri röddina.',
+        second:
+          '„Dóttir þín elskaði hann líka,“ segir þú. Jóka lítur niður í sandinn.',
+        hidden:
+          'Þið flettið saman. Við eina síðuna brosir hún og raular lagið.',
+      },
     },
     gunna: {
       name: 'Gunna í Gunnuhver',
       path: 'Út á hraunið, þar sem gufan stígur upp úr jörðinni',
       appears:
-        'Jörðin sýður. Upp úr gufunni rís kona og baðar út höndunum. „Hvar er potturinn minn?“ hrópar hún.',
+        'Jörðin sýður í kringum ykkur. Upp úr gufunni rís kona og baðar út höndunum. „Potturinn minn var tekinn upp í skuld! Hvar er hann?“ Við fætur ykkar liggur bandhnoða.',
       calmed:
         'Gunna sest við hverinn og strýkur sér um ennið. Gufan verður hvít og mjúk.',
       gone: 'Gunna hverfur ofan í gufuna. Það bullar lengi í hvernum á eftir.',
@@ -379,15 +469,28 @@ const draugar = {
         hidden:
           '„Þú skuldar engum neitt,“ segir þú. Gunna lætur hendurnar síga.',
       },
+      then: {
+        first: 'Elda með henni',
+        second: 'Ýta við hnoðanu',
+        hidden: 'Rífa skuldabréfið',
+      },
+      thenHits: {
+        first:
+          'Þið hitið vatn í pottinum yfir hvernum. Það sýður áður en þú veist af.',
+        second:
+          'Þú ýtir við hnoðanu. Gunna gengur á eftir því og gleymir að vera reið.',
+        hidden:
+          'Þú rífur skuldabréfið. Gunna tekur bitana og sleppir þeim í gufuna.',
+      },
     },
     appolonia: {
       name: 'Appolónía Schwartzkopf',
-      path: 'Heim að stóra steinhúsinu, þar sem ljós gengur milli glugga',
+      path: 'Heim að stóra steinhúsinu, þar sem einhver bíður við gluggann',
       appears:
-        'Kona í síðum kjól stendur við gluggann. Hún talar lágt á dönsku og bíður eftir svari.',
+        'Þið fáið inni í stóra steinhúsinu. Kona í síðum kjól stendur við gluggann. „Hann hét mér hjónabandi og sveik það,“ segir hún lágt á dönsku. „Svo veiktist ég af matnum. Enginn trúir mér.“',
       calmed:
-        'Appolónía leggur frá sér ljósið. Svo er herbergið autt og hlýtt.',
-      gone: 'Ljósið slokknar. Einhvers staðar í húsinu lokast dyr.',
+        'Appolónía snýr sér frá glugganum og brosir. Svo er herbergið autt og hlýtt.',
+      gone: 'Appolónía snýr sér undan. Einhvers staðar í húsinu lokast dyr.',
       helps: 'Stendur í vegi fyrir honum og víkur ekki.',
       ways: {
         first: 'Trúa henni',
@@ -402,12 +505,25 @@ const draugar = {
         hidden:
           'Þú lest upphátt heitið sem henni var gefið. Nú hafa fleiri heyrt það en hún.',
       },
+      then: {
+        first: 'Spyrja hvað gerðist',
+        second: 'Spyrja um æskuheimilið',
+        hidden: 'Skrifa söguna niður',
+      },
+      thenHits: {
+        first:
+          'Þú spyrð og hún segir frá öllu, frá upphafi til enda. Enginn grípur fram í.',
+        second:
+          'Þú spyrð hvar hún ólst upp. Hún lýsir húsinu, herbergi fyrir herbergi, og röddin hlýnar.',
+        hidden:
+          'Þú skrifar niður það sem hún segir. Hún les það yfir og kinkar kolli.',
+      },
     },
     hvitarskotta: {
       name: 'Hvítárvalla-Skotta',
       path: 'Að ánni hvítu, þar sem hestarnir neita að halda áfram',
       appears:
-        'Stúlka situr á hliðinu og dinglar fótunum. Hestarnir vilja ekki fram hjá henni.',
+        'Við ána situr stúlka á hliði og dinglar fótunum. Hestarnir vilja ekki fram hjá henni. „Ég var vakin upp og send,“ segir hún. „Ég fæ aldrei að hvíla mig.“',
       calmed:
         'Skotta hoppar niður af hliðinu. „Þá má ég fara,“ segir hún, og fer.',
       gone: 'Skotta hlær og er horfin. Um morguninn vantar eina skeifu.',
@@ -425,12 +541,25 @@ const draugar = {
         hidden:
           'Þú segir henni að þeir sem sendu hana séu dánir. Hún telur á fingrum sér og kinkar kolli.',
       },
+      then: {
+        first: 'Spyrja hvað hún vill',
+        second: 'Hlúa að gröfinni',
+        hidden: 'Segja henni að hún sé frjáls',
+      },
+      thenHits: {
+        first:
+          'Þú spyrð hvað hún vill sjálf. Hún hugsar sig lengi um. „Sofa,“ segir hún.',
+        second:
+          'Þú leggur torfið slétt yfir leiðið. Skotta horfir á og geispar.',
+        hidden:
+          '„Enginn ræður yfir þér lengur,“ segir þú. Hún endurtekur orðin, fyrst lágt og svo hátt.',
+      },
     },
     hrappur: {
       name: 'Víga-Hrappur',
       path: 'Inn dalinn, heim að bæ þar sem einhver stendur í dyrunum',
       appears:
-        'Maður stendur í dyrunum, hár og grafkyrr. Hann hefur staðið þar lengi og ætlar ekki að færa sig.',
+        'Þið komið að bæ í dalnum. Maður með spjót stendur í dyrunum, hár og grafkyrr. Hann hefur lengi vakað yfir bænum og ætlar ekki að færa sig.',
       calmed:
         'Hrappur stígur til hliðar. Dyrnar standa opnar og enginn er í þeim lengur.',
       gone: 'Hurðin skellur. Þegar þið lítið við eru þar hvorki dyr né maður.',
@@ -447,12 +576,25 @@ const draugar = {
         hidden:
           'Þú lofar að bera öskuna hans út á sjó. Í fyrsta sinn lítur hann af bænum.',
       },
+      then: {
+        first: 'Hrósa bænum',
+        second: 'Standa vörð með honum',
+        hidden: 'Lofa að gæta bæjarins',
+      },
+      thenHits: {
+        first:
+          '„Þetta er góður bær,“ segir þú. Hrappur réttir úr sér. Langt er síðan nokkur sagði það.',
+        second:
+          'Þú stendur við hliðina á honum og horfir út í myrkrið. Nú vakir hann ekki einn.',
+        hidden:
+          'Þú lofar að bæjarins verði gætt þegar hann er farinn. Hrappur hlustar á hvert orð.',
+      },
     },
     thorolfur: {
       name: 'Þórólfur bægifótur',
       path: 'Upp í dalinn, þar sem kýrnar vilja ekki vera á beit',
       appears:
-        'Haltur maður kemur niður brekkuna. Fuglarnir þagna við hvert skref.',
+        'Haltur maður kemur niður brekkuna á móti ykkur og fuglarnir þagna við hvert skref. Hann starir og lokar aldrei augunum. Langt úti við sjóinn sést höfði.',
       calmed: 'Þórólfur leggst niður, þungur eins og bjarg. Hann liggur kyrr.',
       gone: 'Þórólfur haltrar burt. Fótatakið heyrist lengi: langt, stutt, langt, stutt.',
       helps: 'Haltrar inn og stígur á fótinn á honum.',
@@ -468,15 +610,28 @@ const draugar = {
         hidden:
           'Þú rekur kúna frá öskunni. Þórólfur hnussar. Þetta átti enginn að vita.',
       },
+      then: {
+        first: 'Ganga með honum',
+        second: 'Leggja feld yfir hann',
+        hidden: 'Hlaða grjóti að öskunni',
+      },
+      thenHits: {
+        first:
+          'Þú gengur við hliðina á honum, hægt, svo hann þurfi ekki að flýta sér.',
+        second:
+          'Þú leggur feld yfir axlirnar á honum. Hann muldrar eitthvað, en reiðin er að fara úr röddinni.',
+        hidden:
+          'Þú hleður grjóti kringum öskuna. Nú kemst engin skepna að henni.',
+      },
     },
     thorgunna: {
       name: 'Þórgunna og Fróðárundrin',
       path: 'Að stórum bæ við sjóinn, þar sem of margir sitja við eldinn',
       appears:
-        'Fólk situr við eldinn, rennblautt og þegjandi. Enginn bauð því inn. Þórgunna stendur hjá og hristir höfuðið.',
+        'Þið leitið skjóls á stórum bæ. Við eldinn situr fólk, rennblautt og þegjandi, sem enginn bauð inn. „Ég bað um að rúmfötin mín yrðu brennd,“ segir Þórgunna. „Enginn hlýddi.“',
       calmed:
         'Þórgunna kinkar kolli. Fólkið stendur upp, eitt af öðru, og gengur út.',
-      gone: 'Eldurinn deyr. Þegar hann er kveiktur aftur er skálinn tómur.',
+      gone: 'Eldurinn deyr. Þegar birtir er skálinn tómur.',
       helps: 'Réttir ykkur mat í miðri glímunni.',
       ways: {
         first: 'Brenna rúmfötin hennar',
@@ -491,12 +646,24 @@ const draugar = {
         hidden:
           'Hún ber fram mat. Þú sest, borðar og þakkar fyrir þig. Svipurinn mýkist.',
       },
+      then: {
+        first: 'Sópa öskunni út',
+        second: 'Kalla næsta gest fyrir',
+        hidden: 'Bera fram með henni',
+      },
+      thenHits: {
+        first: 'Þú sópar öskunni út um dyrnar. Loftið léttist í skálanum.',
+        second:
+          'Þú kallar næsta gest fyrir dóminn. Hann stendur upp möglunarlaust og gengur út.',
+        hidden:
+          'Þú hjálpar henni að bera fram matinn. Hún réttir þér bestu skálina.',
+      },
     },
     selkolla: {
       name: 'Selkolla',
       path: 'Yfir hálsinn, fram hjá steini sem enginn vill snerta',
       appears:
-        'Við steininn stendur eitthvað lítið. Eitt andartak er það barn. Svo er það með selshöfuð.',
+        'Við stein uppi á hálsinum stendur eitthvað lítið. Eitt andartak er það barn. Svo er það með selshöfuð. Það fékk aldrei nafn.',
       calmed:
         'Selkolla hallar sér að steininum og sofnar. Nú er hún bara barn.',
       gone: 'Eitthvað skýst á bak við steininn. Þar er ekkert nema mosi.',
@@ -512,6 +679,17 @@ const draugar = {
         second: 'Þú sest við steininn. Smám saman færir hún sig nær.',
         hidden:
           'Þú ferð með orð biskupsins. Óttinn lyftist af staðnum eins og þoka.',
+      },
+      then: {
+        first: 'Kalla á hana með nafni',
+        second: 'Raula fyrir hana',
+        hidden: 'Signa steininn',
+      },
+      thenHits: {
+        first: 'Þú kallar á hana með nýja nafninu. Hún lítur við í hvert sinn.',
+        second:
+          'Þú raular vögguvísu. Hún leggur höfuðið að öxlinni á þér, og það er barnshöfuð.',
+        hidden: 'Þú signir steininn. Nú er hann bara steinn.',
       },
     },
     solveig: {
@@ -534,12 +712,25 @@ const draugar = {
         hidden:
           'Þú sækir séra Odd. Hann er fölur, en hann talar við hana. Þau hafa bæði beðið lengi.',
       },
+      then: {
+        first: 'Velja staðinn með henni',
+        second: 'Syngja síðasta versið',
+        hidden: 'Gefa þeim næði',
+      },
+      thenHits: {
+        first:
+          'Þið gangið með fram veggnum. Hún bendir á stað þar sem sólin skín á morgnana.',
+        second:
+          'Þú syngur síðasta versið. Hún kann það og syngur það með þér til enda.',
+        hidden:
+          'Þú stígur til hliðar. Séra Oddur og Solveig tala lágt saman, og það þarf enginn annar að heyra.',
+      },
     },
     abaejarskotta: {
       name: 'Ábæjar-Skotta',
       path: 'Fram í afdalinn, þar sem pottar detta af hillum',
       appears:
-        'Allt dettur sem getur dottið. Svo stoppar Skotta á miðju gólfi og horfir á ykkur. „Hvað á ég að gera?“',
+        'Þið gistið á bæ í afdalnum og allt dettur sem getur dottið. Svo stoppar Skotta á miðju gólfi og horfir á ykkur. „Verkið mitt er búið. Hvað á ég að gera núna?“',
       calmed:
         'Skotta geispar og hniprar sig saman. Hún er orðin svo lítil að hún sést varla.',
       gone: 'Skotta yppir öxlum og þýtur út. Síðasti potturinn dettur.',
@@ -557,12 +748,25 @@ const draugar = {
         hidden:
           'Þú leggur sauðarlegg á gólfið. Skotta kíkir ofan í hann og þekkir sig.',
       },
+      then: {
+        first: 'Finna næsta verk',
+        second: 'Segja henni sögu',
+        hidden: 'Fóðra legginn með ull',
+      },
+      thenHits: {
+        first:
+          'Þú biður hana að raða pottunum. Hún raðar þeim eftir stærð og byrjar svo aftur.',
+        second:
+          'Þú segir henni sögu. Hún dregur fæturna upp á bekkinn og gleymir að fikta.',
+        hidden:
+          'Þú treður mjúkri ull í legginn. Skotta strýkur yfir hana og geispar.',
+      },
     },
     boli: {
       name: 'Þorgeirsboli',
       path: 'Yfir heiðina, þar sem eitthvað þungt dregst eftir jörðinni',
       appears:
-        'Boli kemur öskrandi út úr þokunni og dregur húðina á eftir sér. Hann hnýtur um hana í öðru hverju skrefi.',
+        'Þið eruð úti á heiði. Boli kemur öskrandi út úr þokunni og dregur húðina á eftir sér. Lalli og Skotta toga í hana og hann hnýtur í öðru hverju skrefi.',
       calmed: 'Boli leggst og dæsir. Húðin liggur yfir honum eins og teppi.',
       gone: 'Boli rymur og dregst aftur inn í þokuna.',
       helps: 'Dregur húðina inn á gólfið. Glámur hnýtur um hana.',
@@ -579,12 +783,24 @@ const draugar = {
         hidden:
           'Þú nefnir Þorgeir, sem vakti hann upp. Boli hættir að öskra og hlustar.',
       },
+      then: {
+        first: 'Binda húðina fasta',
+        second: 'Klóra honum bak við eyrun',
+        hidden: 'Segja að galdrinum sé lokið',
+      },
+      thenHits: {
+        first: 'Þú bindur húðina með ullarbandi. Hún situr kyrr og Boli dæsir.',
+        second:
+          'Þú klórar honum bak við eyrun. Hann leggur hausinn þungt að þér.',
+        hidden:
+          '„Þorgeir er farinn og galdrinum er lokið,“ segir þú. Boli blæs hægt út um nasirnar.',
+      },
     },
     djakninn: {
       name: 'Djákninn á Myrká',
       path: 'Út með ánni, þar sem hófatak heyrist en enginn hestur sést',
       appears:
-        'Riddari stöðvar hestinn við kirkjuna. Tunglið skín og hann heldur hattinum fyrir andlitinu. „Garún,“ segir hann.',
+        'Riddari stöðvar hestinn við kirkjuna. Tunglið skín og hann heldur hattinum fyrir andlitinu. „Garún,“ segir hann og seilist eftir ykkur.',
       calmed:
         'Djákninn fer af baki og leggst til hvíldar. Hesturinn bítur gras við garðinn.',
       gone: 'Riddarinn snýr hestinum. Hófatakið hverfur út með ánni.',
@@ -602,12 +818,24 @@ const draugar = {
         hidden:
           'Þú veltir steininum á sinn stað. Hann er þungur, en nú er gröfin lokuð.',
       },
+      then: {
+        first: 'Hringja aftur',
+        second: 'Stíga frá hestinum',
+        hidden: 'Leggja torf að steininum',
+      },
+      thenHits: {
+        first:
+          'Þú hringir aftur. Hver hljómur ýtir honum einu skrefi nær garðinum.',
+        second:
+          'Þú stígur frá hestinum og ferð ekki á bak. Djákninn bíður, en er ekki eins viss og áður.',
+        hidden: 'Þú leggur torf að steininum. Undir honum er hljótt.',
+      },
     },
     braedur: {
       name: 'Reynistaðarbræður',
       path: 'Upp á fjallveginn, þar sem vörðurnar hætta',
       appears:
-        'Bræður standa við veginn og snúa baki í vindinn. Það er snjór á öxlunum á þeim, þótt enn sé sumar.',
+        'Þið eruð uppi á fjallvegi. Bræður standa við veginn og snúa baki í vindinn. Það er snjór á öxlunum á þeim, þótt enn sé sumar. „Enginn finnur okkur,“ segir sá yngri.',
       calmed:
         'Bræðurnir ganga af stað, hlið við hlið. Þeir vita nú hvert þeir eru að fara.',
       gone: 'Þokan leggst yfir. Þegar birtir aftur er vegurinn auður.',
@@ -625,12 +853,25 @@ const draugar = {
         hidden:
           'Þú ferð með vísuna þeirra og skilur hana. „Þá veit hún hvar við erum,“ segir sá yngri.',
       },
+      then: {
+        first: 'Ganga með þeim spölkorn',
+        second: 'Hlaða aðra vörðu',
+        hidden: 'Lofa að skila kveðju',
+      },
+      thenHits: {
+        first:
+          'Þú gengur með þeim fyrsta spölinn. Snjórinn bráðnar af öxlunum á þeim.',
+        second:
+          'Þú hleður aðra vörðu, og nú sést á milli þeirra. Bræðurnir telja þær.',
+        hidden:
+          'Þú lofar að skila kveðju til systur þeirra. Eldri bróðirinn tekur ofan.',
+      },
     },
     child: {
       name: 'Móðir mín í kví, kví',
       path: 'Að gömlum kvíum, þar sem lítil rödd syngur',
       appears:
-        'Lítil rödd syngur vísu við kvíarnar. Þar er barn með dulu og það réttir hana fram.',
+        'Þið komið að gömlum kvíum þar sem lítil rödd syngur vísu. Þar er barn með dulu og það réttir hana fram. „Viltu dansa?“',
       calmed:
         'Vísan er búin. Barnið sefur í dulunni og það er hlýtt í kvíunum.',
       gone: 'Röddin þagnar í miðri vísu. Kvíarnar eru tómar.',
@@ -644,6 +885,16 @@ const draugar = {
         first: 'Þú dansar við vísuna. Barnið hlær og syngur hraðar.',
         second: 'Þú tekur við dulunni og þakkar fyrir. Barnið ljómar.',
         hidden: 'Þú vefur dulunni um barnið. Það hættir að skjálfa.',
+      },
+      then: {
+        first: 'Syngja með',
+        second: 'Dansa með duluna',
+        hidden: 'Halda utan um barnið',
+      },
+      thenHits: {
+        first: 'Þú syngur með. Barnið leiðréttir þig þegar þú ferð rangt með.',
+        second: 'Þú sveiflar dulunni í dansinum. Barnið klappar saman lófunum.',
+        hidden: 'Þú heldur utan um barnið. Það lokar augunum og andar rólega.',
       },
     },
   },

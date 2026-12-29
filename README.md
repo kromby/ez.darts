@@ -160,6 +160,8 @@ A second co-operative adventure, in `web/src/games/draugar/`, beside Þjóðsaga
 
 All chance, the ghosts' own throws included, comes from one seed settled when the game starts and the number of darts thrown, so replay, resume and undo give the same game. `balance.test.ts` plays seeded games to check the win rates and lengths.
 
+The story only stops the game when there is news (`isNews` in `rules.ts`): someone comes or goes, a way is taken for the first or second time, or courage breaks. Any other turn is summed up in a line on the thrower's card. A calmed ghost gets the whole screen (`Moment.tsx`).
+
 The scoreboard can hold the game while there is something to read, through `onHold`: `'computer'` stops only the computers, `'everyone'` the pad as well. Other games leave it out. The intro is `components/Slides`, which any game can use.
 
 ### Sign-in

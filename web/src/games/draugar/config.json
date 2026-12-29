@@ -1,6 +1,6 @@
 {
   "id": "draugar",
-  "version": 1,
+  "version": 2,
   "name": { "is": "Draugaleikurinn", "en": "Ghost game" },
   "teams": false,
   "party": true,

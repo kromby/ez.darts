@@ -17,8 +17,11 @@ export const ROADS_PER_LEG: Record<Length, number> = {
 }
 /** Paths at the first crossroads. */
 export const FIRST_PATHS = 3
-/** Paths after a ghost was calmed quickly, calmed late, or not calmed. */
-export const PATHS = { quick: 3, late: 2, never: 1 }
+/**
+ * Paths after a ghost was calmed quickly, calmed late, or not calmed. Never
+ * only one, so there is always something to choose between two ghosts.
+ */
+export const PATHS = { quick: 3, late: 2, never: 2 }
 /** The share of the turns that still counts as quick. */
 export const QUICK_SHARE = 0.75
 /** Turns each player gets with a ghost. */

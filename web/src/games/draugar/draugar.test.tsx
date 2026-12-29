@@ -16,6 +16,7 @@ import {
   chosenPath,
   curseOf,
   isDefending,
+  isNews,
   isRaging,
   thrower,
   totalFoes,
@@ -24,6 +25,7 @@ import {
   type Effect,
   type Fight,
   type Hero,
+  type Report,
 } from './rules'
 import type { Length, Level } from './tuning'
 
@@ -70,7 +72,15 @@ function facing(
     report: null,
     childLeg: null,
     place: 'mori',
-    fight: { foe: 'mori', left: max, max, turns: 0, helpers: [], ...change },
+    fight: {
+      foe: 'mori',
+      left: max,
+      max,
+      turns: 0,
+      helpers: [],
+      taken: { first: 0, second: 0, hidden: 0 },
+      ...change,
+    },
   }
 }
 
@@ -410,7 +420,7 @@ describe('The journey', () => {
     return next.fork?.paths.length ?? 1
   }
 
-  it('earns three paths when quick, two when late, one when not calm', () => {
+  it('earns three paths when quick, two when late or not calm', () => {
     const seeds = [1, 2, 3, 4, 5]
     // Two players have four turns; three of them are quick.
     expect(seeds.map((seed) => pathsAfter(2, 'S20', seed))).toEqual(
@@ -420,16 +430,42 @@ describe('The journey', () => {
       seeds.map(() => 2),
     )
     expect(seeds.map((seed) => pathsAfter(3, 'M', seed))).toEqual(
-      seeds.map(() => 1),
+      seeds.map(() => 2),
     )
   })
 
-  it('goes straight to the next ghost down a lone path', () => {
+  it('stops at a crossroads after a ghost that was not calmed', () => {
     const gone = throwAll(facing(slots, { turns: 3 }), 'M', 'M', 'M')
     expect(gone.report?.parted).toEqual({ ghost: 'mori', calm: false })
-    expect(gone.report?.met).toBe(gone.fight?.foe)
-    expect(gone.fight).toMatchObject({ left: 190, max: 190, turns: 0 })
-    expect(gone.place).toBe(gone.fight?.foe)
+    expect(gone.fight).toBeNull()
+    expect(gone.fork?.paths).toHaveLength(2)
+  })
+
+  it('goes on from a way already taken, with the same quarter', () => {
+    const once = throwAll(facing(slots), 'S20', 'M', 'M')
+    expect(once.fight?.taken).toEqual({ first: 1, second: 0, hidden: 0 })
+    expect(isNews(once.report as Report)).toBe(true)
+    const again = throwAll(once, 'S20', 'M', 'M')
+    expect(again.report?.turn?.effects[0]).toMatchObject({
+      way: 'first',
+      taken: 1,
+    })
+    expect(isNews(again.report as Report)).toBe(true)
+    // The third time around it is no news.
+    expect(isNews(throwAll(again, 'S20', 'M', 'M').report as Report)).toBe(
+      false,
+    )
+    expect(throwAll(again, 'S20').fight?.taken.first).toBe(3)
+  })
+
+  it('takes the lines in turn', () => {
+    let state = facing(slots)
+    const lines: number[] = []
+    for (let turn = 0; turn < 4; turn++) {
+      state = throwAll(state, 'M', 'M', 'M')
+      lines.push(state.report?.turn?.line ?? -1)
+    }
+    expect(lines).toEqual([0, 1, 2, 3].map((n) => lines[0] + n))
   })
 
   it('chooses a path with a dart, and throws again off the parts', () => {
@@ -746,24 +782,29 @@ describe('Ghost game in the app', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('tells of each turn until a tap or the next dart', () => {
-    const { darts } = show(record(undefined, ['S20', 'S6', 'S6', 'S6']))
+  it('stops for news, and sums up any other turn in a line', () => {
+    const { darts } = show(record(undefined, ['S20']))
     const story = () => screen.queryByRole('button', { name: 'Áfram' })
+    // The ghost has come.
     expect(story()).toBeInTheDocument()
-    expect(screen.getByText('S6 · S6 · S6')).toBeInTheDocument()
     press('Áfram')
-    expect(story()).not.toBeInTheDocument()
     expect(
       screen.getByRole('heading', { name: 'Draugaleikurinn · Draugur 1 af 3' }),
     ).toBeInTheDocument()
 
-    // Taking the dart back and throwing another tells the new story.
-    press('Afturkalla')
-    press('Einfalt 1')
-    expect(screen.getByText('S6 · S6 · S1')).toBeInTheDocument()
-    press('Einfalt 6')
+    for (let dart = 0; dart < 3; dart++) press('Framhjá')
     expect(story()).not.toBeInTheDocument()
-    expect(darts()).toBe(5)
+    expect(
+      screen.getByText(/^Fjalla-Anna: órói óbreyttur · /),
+    ).toBeInTheDocument()
+    press('Einfalt 1')
+    expect(screen.queryByText(/^Fjalla-Anna: órói/)).not.toBeInTheDocument()
+
+    // Choosing again after an undo tells of whoever comes then.
+    for (let dart = 0; dart < 5; dart++) press('Afturkalla')
+    expect(darts()).toBe(0)
+    press('Einfalt 20')
+    expect(story()).toBeInTheDocument()
   })
 
   it('shows the ways, and the hidden one only to the scholar', () => {
@@ -819,11 +860,33 @@ describe('Ghost game in the app', () => {
     }
   }
 
-  it('waits for a tap when the story hides the paths', () => {
-    show(dartsUntil((state) => state.fork !== null && state.report !== null))
+  it('gives a calmed ghost the whole screen, until a tap', () => {
+    show(dartsUntil((state) => state.report?.parted?.calm === true))
+    const moment = screen.getByRole('dialog', { name: 'Ró komin á!' })
+    expect(moment).toHaveTextContent('Þið eigið bandamann gegn Glámi.')
+    expect(screen.getByText('Einfalt')).toBeDisabled()
+    fireEvent.click(moment)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByText('Einfalt')).toBeEnabled()
+  })
+
+  it('lets Glámur come on a page of his own', () => {
+    show(dartsUntil(({ report }) => report?.met === 'glamur'))
+    const appears = /þungt fótatak/
+    expect(screen.queryByText(appears)).not.toBeInTheDocument()
     expect(screen.getByText('Einfalt')).toBeDisabled()
     press('Áfram')
+    expect(screen.getByText(appears)).toBeInTheDocument()
     expect(screen.getByText('Einfalt')).toBeEnabled()
+    press('Áfram')
+    expect(screen.queryByRole('button', { name: 'Áfram' })).toBeNull()
+  })
+
+  it('celebrates when Glámur falls', () => {
+    show(dartsUntil(({ eyes }) => eyes !== null))
+    expect(
+      screen.getByRole('dialog', { name: 'Glámur fellur!' }),
+    ).toHaveTextContent('Lítið undan!')
   })
 
   it('says how it goes with Glámur, who has no ways to aim for', () => {
@@ -903,7 +966,14 @@ describe('Ghost game in the app', () => {
     view.unmount()
 
     let darts = ['S20']
-    while (!record(undefined, darts).result) darts = [...darts, 'M']
+    for (;;) {
+      const lost = record(undefined, darts)
+      if (lost.result) break
+      // Somebody has to choose a path, but nothing else hits the board.
+      const { fork } = replay(draugar, lost)
+      const choice = ['S20', 'S5'].find((n) => fork && chosenPath(fork, d(n)))
+      darts = [...darts, choice ?? 'M']
+    }
     show(record(undefined, darts))
     expect(
       screen.getByRole('heading', { name: 'Þið leggið á flótta' }),

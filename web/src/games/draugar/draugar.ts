@@ -73,6 +73,8 @@ import {
 const DARTS_AT_EYES = 3
 /** Time to read the paths before a computer chooses one. */
 const READING_MS = 6000
+/** Time to see how the last turn went before a computer throws. */
+const RECAP_MS = 1500
 
 function readLength(value: unknown): Length {
   if (value !== 'short' && value !== 'medium' && value !== 'long') {
@@ -108,7 +110,6 @@ const purposes = {
   spell: 3,
   strike: 4,
   eyes: 5,
-  line: 6,
 } as const
 
 /** Chance at this point of the game: the same every time it is replayed. */
@@ -202,13 +203,14 @@ function meet(state: DraugarState, foe: FoeId): DraugarState {
     helpers: glamur
       ? state.met.filter(({ calm }) => calm).map(({ ghost }) => ghost)
       : [],
+    taken: { first: 0, second: 0, hidden: 0 },
   }
   // The child is on no map, so the party stays where it was.
   const place = glamur || foe === 'child' ? state.place : foe
   return beginTurn(tell({ ...state, place, fork: null, fight }, { met: foe }))
 }
 
-/** On to a crossroads, down the one path there is, or to Glámur. */
+/** On to a crossroads, or to Glámur. */
 function travel(state: DraugarState, earned: number): DraugarState {
   const { met, options, place, childLeg } = state
   const left = GHOSTS[options.length] - met.length
@@ -224,7 +226,6 @@ function travel(state: DraugarState, earned: number): DraugarState {
     },
     chance(state, 'paths'),
   )
-  if (paths.length === 1) return meet(state, paths[0])
   return beginTurn({ ...state, fight: null, fork: { paths, again: false } })
 }
 
@@ -257,6 +258,8 @@ function init(
       ),
       current: 0,
       thrown: 0,
+      // The seed only settles which lines a game starts on.
+      turns: seed % 1000,
       place: 'start',
       met: [],
       childLeg:
@@ -283,7 +286,7 @@ function init(
   )
 }
 
-type Step = { state: DraugarState; effect: Effect }
+type Thrown = { state: DraugarState; effect: Effect }
 
 /** Takes unrest or strength from the foe. */
 function lower(state: DraugarState, fight: Fight, amount: number) {
@@ -303,25 +306,32 @@ function noteLow(state: DraugarState, dart: Dart): DraugarState {
     : state
 }
 
-function calm(state: DraugarState, fight: Fight, dart: Dart): Step {
+function calm(state: DraugarState, fight: Fight, dart: Dart): Thrown {
   const { amount, way, helper, rhyme } = calming(state, fight, dart)
   const { state: lowered, raged } = lower(state, fight, amount)
-  const helped =
-    helper && lowered.fight
-      ? {
-          ...lowered,
-          fight: {
-            ...lowered.fight,
-            helpers: lowered.fight.helpers.filter((ghost) => ghost !== helper),
-          },
-        }
-      : lowered
+  const now = lowered.fight ?? fight
+  const helped = {
+    ...lowered,
+    fight: {
+      ...now,
+      helpers: now.helpers.filter((ghost) => ghost !== helper),
+      taken: way ? { ...now.taken, [way]: now.taken[way] + 1 } : now.taken,
+    },
+  }
   return {
     state: noteLow(
       count(helped, thrower(state), { ways: way || helper ? 1 : 0 }),
       dart,
     ),
-    effect: { kind: 'calm', amount, way, helper, rhyme, raged },
+    effect: {
+      kind: 'calm',
+      amount,
+      way,
+      taken: way ? fight.taken[way] : 0,
+      helper,
+      rhyme,
+      raged,
+    },
   }
 }
 
@@ -354,7 +364,7 @@ function mostShaken(state: DraugarState): PlayerId | null {
  * strike. Otherwise the bell rings first, the ghost strikes, and last come
  * the sorcerer's price and the midwife's comfort.
  */
-function defend(before: DraugarState, fight: Fight, dart: Dart): Step {
+function defend(before: DraugarState, fight: Fight, dart: Dart): Thrown {
   const id = thrower(before)
   const craft = activeCraft(before.heroes[id])
   const rhyme = rhymes(before, dart)
@@ -465,18 +475,21 @@ const endedTurn = (
   effects: Effect[],
   change: Partial<Turn> = {},
 ): DraugarState =>
-  tell(state, {
-    turn: {
-      playerId: thrower(state),
-      foe,
-      darts,
-      effects,
-      fell: false,
-      escaped: null,
-      line: chance(state, 'line')(),
-      ...change,
+  tell(
+    { ...state, turns: state.turns + 1 },
+    {
+      turn: {
+        playerId: thrower(state),
+        foe,
+        darts,
+        effects,
+        fell: false,
+        escaped: null,
+        line: state.turns,
+        ...change,
+      },
     },
-  })
+  )
 
 function throwInFight(
   state: DraugarState,
@@ -596,5 +609,6 @@ export const draugar: GameModule<DraugarOptions, DraugarState> = {
   PlayerSummary,
   Ending,
   aim: draugarAim,
-  readingTime: (state) => (state.fork ? READING_MS : 0),
+  readingTime: ({ fork, report }) =>
+    fork ? READING_MS : report?.turn ? RECAP_MS : 0,
 }

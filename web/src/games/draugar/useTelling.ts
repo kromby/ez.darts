@@ -1,6 +1,13 @@
 import { useTranslation } from 'react-i18next'
 import type { PlayerId } from '../../engine/game'
-import type { Curse, Effect, Report, Turn } from './rules'
+import {
+  isNewDeed,
+  stepOf,
+  type Curse,
+  type Effect,
+  type Report,
+  type Turn,
+} from './rules'
 import { GOOD_TURN, HEAVY_BLOW } from './tuning'
 
 /** A bit of story, sometimes about someone named first. */
@@ -11,8 +18,15 @@ type Defence = Extract<Effect, { kind: 'defend' }>
 const defenceOf = (turn: Turn): Defence | undefined =>
   turn.effects.find((effect) => effect.kind === 'defend')
 
-/** One of the three lines that say the same thing. */
-const pick = (line: number) => (['a', 'b', 'c'] as const)[Math.floor(line * 3)]
+/** Lines that say the same, taken in turn so none comes back too soon. */
+const three = ['a', 'b', 'c'] as const
+const five = [...three, 'd', 'e'] as const
+const six = [...five, 'f'] as const
+const eight = [...six, 'g', 'h'] as const
+
+function pick<T>(lines: readonly T[], line: number): T {
+  return lines[line % lines.length]
+}
 
 function blowKind({ strike, blow }: Defence) {
   if (blow === 0) return 'none'
@@ -33,9 +47,13 @@ export function useTelling(
   /** What the hero did with the first two darts. */
   function deeds({ foe, effects, line }: Turn): Telling[] {
     const calming = effects.filter((effect) => effect.kind === 'calm')
-    const found = calming.flatMap(({ way, helper }): Telling[] => {
+    const found = calming.flatMap((effect): Telling[] => {
+      const { way, helper, taken } = effect
       if (way && foe !== 'glamur') {
-        return [{ key: way, text: t(`ghosts.${foe}.hits.${way}`) }]
+        // Told once: after that it is old news.
+        if (!isNewDeed(effect)) return []
+        const hits = stepOf(taken) === 'ways' ? 'hits' : 'thenHits'
+        return [{ key: way, text: t(`ghosts.${foe}.${hits}.${way}`) }]
       }
       if (!helper) return []
       const about = t(`ghosts.${helper}.name`)
@@ -45,7 +63,19 @@ export function useTelling(
     const total = calming.reduce((sum, { amount }) => sum + amount, 0)
     const how = total === 0 ? 'nothing' : total < GOOD_TURN ? 'little' : 'much'
     const what = foe === 'glamur' ? 'wrestle' : 'calm'
-    return [{ key: 'deed', text: t(`turn.${what}.${how}.${pick(line)}`) }]
+    return [{ key: 'deed', text: t(`turn.${what}.${how}.${pick(five, line)}`) }]
+  }
+
+  function blow(defence: Defence, line: number): string {
+    const kind = blowKind(defence)
+    switch (kind) {
+      case 'none':
+        return t(`turn.blow.none.${pick(eight, line)}`)
+      case 'heavy':
+        return t(`turn.blow.heavy.${pick(five, line)}`)
+      default:
+        return t(`turn.blow.${kind}.${pick(six, line)}`)
+    }
   }
 
   /** What else came of the turn, and how it was answered. */
@@ -63,20 +93,22 @@ export function useTelling(
     }
     if (!defence) return said
     if (defence.rang) say('rang', t('turn.rang'))
-    say('blow', t(`turn.blow.${blowKind(defence)}.${pick(line)}`))
+    say('blow', blow(defence, line))
     if (defence.cover) say('cover', t('turn.cover'))
     if (defence.backfired) say('backfired', t('turn.backfired'))
-    if (fell) say('fell', t(`turn.fell.${pick(line)}`))
-    if (defence.comforted !== null) {
+    if (fell) say('fell', t(`turn.fell.${pick(five, line)}`))
+    if (defence.comforted === turn.playerId) {
+      say('comforted', t('turn.comfortedSelf'))
+    } else if (defence.comforted !== null) {
       const name = heroName(defence.comforted)
-      say('comforted', t('turn.comforted', { name }))
+      say('comforted', t(`turn.comforted.${pick(three, line)}`, { name }))
     }
     return said
   }
 
   function atEyes(turn: Turn): Telling[] {
     if (turn.escaped) {
-      return [{ key: 'eyes', text: t(`turn.escaped.${pick(turn.line)}`) }]
+      return [{ key: 'eyes', text: t(`turn.escaped.${pick(five, turn.line)}`) }]
     }
     const curse = curseOf(turn.playerId) ?? 'c0'
     return [
