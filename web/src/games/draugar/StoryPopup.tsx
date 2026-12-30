@@ -16,7 +16,11 @@ type Props = {
 function StoryPopup({ state, report, heroName, onClose }: Props) {
   const { t } = useTranslation('draugar')
   const dartName = useDartName()
-  const tell = useTelling(heroName, (id) => curseOf(state, id))
+  const tell = useTelling(
+    heroName,
+    (id) => curseOf(state, id),
+    state.options.zero,
+  )
   const { turn } = report
   const told = tell(report)
   // A ghost that comes with no turn before it has the heading to itself.

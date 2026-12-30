@@ -106,6 +106,7 @@ function Intro({ state, heroName, onDone }: Props) {
     <Slides
       label={t('intro.label')}
       slides={slides}
+      backLabel={t('back')}
       nextLabel={t('next')}
       doneLabel={t('intro.start')}
       onDone={onDone}

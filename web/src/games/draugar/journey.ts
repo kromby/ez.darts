@@ -42,17 +42,22 @@ export function within(from: Place, limit: number): Set<Place | 'glamur'> {
 const isGhost = (place: Place | 'glamur'): place is Exclude<Place, 'start'> =>
   place !== 'start' && place !== 'glamur'
 
+/** Fewer paths than this is no choice. */
+const A_CHOICE = 2
+
 /**
  * Where the party can go next and still meet `left` ghosts in all, never
- * one twice, with Glámur in reach of the last.
+ * one twice, with Glámur in reach of the last. `reach` is how far this one
+ * leg may go, when that is not the usual limit.
  */
 export function nextPlaces(
   from: Place,
   met: readonly GhostId[],
   left: number,
   limit: number,
+  reach = limit,
 ): Exclude<Place, 'start'>[] {
-  return [...within(from, limit)]
+  return [...within(from, reach)]
     .filter(isGhost)
     .filter(
       (place) =>
@@ -90,13 +95,21 @@ type Leg = {
   child: boolean
 }
 
+/** Goes further than usual when there is no choice near by. */
+function choices({ from, met, left, limit }: Leg): GhostId[] {
+  let reach = limit
+  let found = nextPlaces(from, met, left, limit)
+  while (found.length < A_CHOICE && reach < Object.keys(roads).length) {
+    reach++
+    found = nextPlaces(from, met, left, limit, reach)
+  }
+  return found
+}
+
 /** The paths at the next crossroads, in the order they are shown. */
 export function drawPaths(leg: Leg, random: () => number): GhostId[] {
   const { from, met, left, limit } = leg
-  const paths: GhostId[] = shuffle(
-    nextPlaces(from, met, left, limit),
-    random,
-  ).slice(0, leg.paths)
+  const paths = shuffle(choices(leg), random).slice(0, leg.paths)
   // The child has no place on the map, so the party stays where it was.
   if (!leg.child || !canFinish(from, met, left - 1, limit)) return paths
   return shuffle([...paths.slice(0, 2), 'child'], random)

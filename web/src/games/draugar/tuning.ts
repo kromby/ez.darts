@@ -17,8 +17,11 @@ export const ROADS_PER_LEG: Record<Length, number> = {
 }
 /** Paths at the first crossroads. */
 export const FIRST_PATHS = 3
-/** Paths after a ghost was calmed quickly, calmed late, or not calmed. */
-export const PATHS = { quick: 3, late: 2, never: 1 }
+/**
+ * Paths after a ghost was calmed quickly, calmed late, or not calmed. Never
+ * only one, so there is always something to choose between two ghosts.
+ */
+export const PATHS = { quick: 3, late: 2, never: 2 }
 /** The share of the turns that still counts as quick. */
 export const QUICK_SHARE = 0.75
 /** Turns each player gets with a ghost. */
@@ -27,7 +30,9 @@ export const TURNS_PER_PLAYER = 2
 export const CHILD_CHANCE = 0.25
 
 export const FULL_COURAGE = 100
-/** What a hero who lost courage starts again with after a ghost. */
+/** With less than this a hero has one dart fewer. */
+export const SHAKEN = 20
+/** What a hero who hid comes back with after a ghost. */
 export const COURAGE_BACK = 30
 /** What every other hero gets after a ghost. */
 export const REST = 10
@@ -71,6 +76,8 @@ export const HELP = 40
 export const SCHOLAR_HELP = 50
 export const OUTLAW_HELP = 20
 
+/** How much of a defence dart comes off the threat. */
+export const GUARD = 1
 /** What the midwife gives the hero with the least courage. */
 export const COMFORT = 8
 export const OUTLAW_COMFORT = 4
@@ -94,6 +101,6 @@ export const BELL = 5
 /** Hits needed to look away from Glámur's eyes. */
 export const LOOK_AWAY: Record<Level, number> = { easy: 1, medium: 2, hard: 3 }
 
-/** For the story only: a blow, or a turn's work, that counts as heavy. */
-export const HEAVY_BLOW = 20
+/** For the story only: a fright, or a turn's work, that counts as big. */
+export const BIG_FRIGHT = 20
 export const GOOD_TURN = 40

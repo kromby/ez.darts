@@ -30,6 +30,13 @@ export type ScoreboardProps<TState> = {
    * with what has to wait, and with `null` once it is closed.
    */
   onHold?(hold: Hold | null): void
+  /**
+   * For a game that offers a choice with some of its darts: whether the next
+   * dart is for the other one (`Dart.alt`), and how to change that. Every
+   * dart starts on the first choice.
+   */
+  alt?: boolean
+  onAlt?(alt: boolean): void
 }
 
 /**
@@ -91,7 +98,7 @@ export interface GameModule<TOptions, TState> {
   /**
    * Where a computer player should aim its next dart, e.g. T20 or the
    * double to finish on. The shared thrower scatters the dart around it.
-   * Games without it are thrown at T20.
+   * Games without it are thrown at T20. An `alt` on it goes with the dart.
    */
   aim?(state: TState, options: TOptions): Dart
   /**

@@ -7,6 +7,7 @@ namespace EzDarts.Api.Games;
 /// <summary>
 /// Stores a game's dart log compactly: each dart is the thrower's slot index and its notation,
 /// e.g. <c>0T20,0S5,1M,1D25</c>, a few characters a dart instead of a JSON object with a UUID.
+/// A dart thrown for the other of two choices ends with a plus, as in <c>0S20+</c>.
 /// Long logs are split into chunks, as one Table Storage string holds at most 32K characters.
 /// </summary>
 public static partial class DartLog
@@ -16,7 +17,7 @@ public static partial class DartLog
 
     /// <summary>
     /// Well beyond any real game; keeps an entity far under Table Storage's 1 MB limit (at most
-    /// 6 characters a dart, so 4 chunks).
+    /// 7 characters a dart, so 5 chunks).
     /// </summary>
     public const int MaxDarts = 20_000;
 
@@ -43,6 +44,11 @@ public static partial class DartLog
                 builder.Append(dart.Multiplier switch { 1 => 'S', 2 => 'D', _ => 'T' });
                 builder.Append(dart.Segment.ToString(CultureInfo.InvariantCulture));
             }
+
+            if (dart.Alt)
+            {
+                builder.Append('+');
+            }
         }
 
         return builder.ToString();
@@ -65,11 +71,13 @@ public static partial class DartLog
 
             var slot = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
             var kind = match.Groups[2].Value[0];
+            var alt = match.Groups[4].Length > 0;
             var dart = kind == 'M'
-                ? new DartDto(0, 0)
+                ? new DartDto(0, 0, alt)
                 : new DartDto(
                     int.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture),
-                    kind switch { 'S' => 1, 'D' => 2, _ => 3 });
+                    kind switch { 'S' => 1, 'D' => 2, _ => 3 },
+                    alt);
             return new ThrownDartDto(slots[slot].PlayerId, dart);
         }).ToList();
     }
@@ -98,6 +106,6 @@ public static partial class DartLog
         throw new ArgumentException($"Player {playerId} is not in the game.", nameof(playerId));
     }
 
-    [GeneratedRegex("^([0-9]+)([SDTM])([0-9]*)$")]
+    [GeneratedRegex("^([0-9]+)([SDTM])([0-9]*)(\\+?)$")]
     private static partial Regex Code();
 }

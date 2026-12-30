@@ -4,6 +4,11 @@ export type Multiplier = 0 | 1 | 2 | 3
 export type Dart = {
   segment: number
   multiplier: Multiplier
+  /**
+   * Thrown for the other of two choices, in a game that offers one with some
+   * of its darts. Kept with the dart, so the log is still the whole game.
+   */
+  alt?: true
 }
 
 /** Which darts may open or finish a leg. */

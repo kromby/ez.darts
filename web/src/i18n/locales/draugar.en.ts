@@ -10,7 +10,13 @@ const draugar: typeof is = {
   defend: 'Defend',
   look: 'Look away',
   courage: 'Courage',
-  courageLost: 'Has lost courage',
+  courageLost: 'Courage is spent',
+  threat: 'Threat',
+  choose: 'Choice',
+  choice: 'The last dart',
+  hiding: 'Hiding',
+  fled: 'Fled',
+  fledFor: 'Fled into the night and was never seen again.',
   unrest: 'Unrest',
   strength: 'Strength',
   hero: 'Hero',
@@ -21,6 +27,7 @@ const draugar: typeof is = {
   calmed: 'Calmed',
   waysFound: 'Ways',
   next: 'Go on',
+  back: 'Back',
   heroes: {
     scholar: 'Scholar',
     midwife: 'Midwife (she)',
@@ -97,7 +104,7 @@ const draugar: typeof is = {
     },
     ringer: {
       strength:
-        'If all three darts hit the board, the bell rings and shields the whole party.',
+        'If every dart hits the board, the bell rings and shields the whole party.',
       weakness: 'If one dart misses, the bell is silent.',
       question: 'Where is your bell now?',
       computer: '“From Ölfus. The church fell. The bell is whole.”',
@@ -175,6 +182,21 @@ const draugar: typeof is = {
   },
   waiting: 'Waiting to help',
   nobodyWaits: 'No more ghosts are waiting. Now it is just you.',
+  recap: {
+    unrest: '{{name}}: unrest −{{amount}}',
+    strength: '{{name}}: strength −{{amount}}',
+    unrestSame: '{{name}}: unrest unchanged',
+    strengthSame: '{{name}}: strength unchanged',
+    blow: 'courage −{{amount}}',
+    dodged: 'kept their courage',
+    comforted: '{{name}} gets courage',
+  },
+  moment: {
+    calmed: 'All is calm!',
+    helps: 'You have an ally against Glámur.',
+    rest: 'You rest and gather courage.',
+    fallen: 'Glámur falls!',
+  },
   notices: {
     way: '{{way}}!',
     helper: '{{ghost}} comes to help!',
@@ -183,10 +205,12 @@ const draugar: typeof is = {
     calm: 'Aim for the ways',
     wrestle: 'Call the ghosts who are waiting',
     alone: 'Use all your strength',
-    raging: 'Glámur is raging and strikes twice',
-    defend: 'A high number softens the blow',
+    raging: 'Glámur is raging: twice the threat',
+    defend: 'A high number protects your courage',
+    open: 'No defence: courage −{{amount}}',
+    safe: 'No threat. Go on!',
     bell: 'Hit the board and the bell rings',
-    lost: 'Your courage is gone, but you carry on',
+    shaken: 'Little courage left: only two darts',
     look: 'Hit {{target}} and look away',
   },
   turn: {
@@ -195,16 +219,22 @@ const draugar: typeof is = {
         a: 'You search for words, but they do not come.',
         b: 'You call into the dark. The wind takes the words.',
         c: 'You step forward and forget what you were going to say.',
+        d: 'You open your mouth, but your voice fails.',
+        e: 'The words come in the wrong order. Nobody understands them, least of all you.',
       },
       little: {
         a: 'You say a few quiet words. Someone listens, but only with one ear.',
         b: 'You hum a small tune. It helps a little.',
         c: 'You hold out your hand and wait. Something softens.',
+        d: 'You nod and smile. It is a start.',
+        e: 'You ask one question and get half an answer.',
       },
       much: {
         a: 'You talk for a long time, calmly. It grows quieter around you.',
         b: 'You stand still and listen. Little by little everything settles.',
         c: 'You find the right words and say them slowly.',
+        d: 'You tell of your own family. Every word is heard.',
+        e: 'You wait until the worst is over, and then you speak.',
       },
     },
     wrestle: {
@@ -212,56 +242,100 @@ const draugar: typeof is = {
         a: 'You grab at nothing. Glámur is no longer there.',
         b: 'You run at him, and it is like running into a wall.',
         c: 'You slip on the floor and lose him.',
+        d: 'You reach for him and catch cold air.',
+        e: 'He pushes you away with one hand.',
       },
       little: {
         a: 'You get a hold, but he shakes you off.',
         b: 'You hang from one of his arms. He hardly notices.',
         c: 'You brace against the floor. Glámur hesitates.',
+        d: 'You catch hold of his cloak, but he tears himself free.',
+        e: 'You put your shoulder to him. He moves an inch.',
       },
       much: {
         a: 'You get a good hold and Glámur staggers back.',
         b: 'You lift him with all your strength. The floor creaks.',
         c: 'You hold on. For the first time Glámur has to make an effort.',
+        d: 'You bring him down on one knee. He is quick to rise, but he felt it.',
+        e: 'You drive him to the wall until the timbers sing.',
       },
     },
     rhyme: 'The verse rhymes, and everything falls silent.',
     raged:
       'Glámur flies into a rage. The posts bend and earth falls from the roof.',
     rang: 'The bell rings, and its sound settles over you all.',
-    backfired: 'The magic bites back and your fingers sting.',
+    backfired: 'The magic bites back and a chill runs through you.',
     cover: 'You stand so firm that the next hero has shelter.',
-    comforted: 'Then a light is lit. {{name}} breathes easier.',
-    fell: {
-      a: 'Then your courage breaks. You are not leaving, but your hands shake.',
-      b: 'Now your courage is spent. The others move closer to you.',
-      c: 'You lose your courage and sit down. Your voice is still your own.',
+    comforted: {
+      a: 'You cheer the party up. {{name}} needed it most.',
+      b: '{{name}} gets a kind word from you, and some courage back.',
+      c: 'You take the time to comfort the others. {{name}} finds new courage.',
     },
-    blow: {
+    comfortedSelf: 'You take a deep breath and gather your courage again.',
+    hides: {
+      a: 'Your courage is spent. You run and hide, and will come back when this is over.',
+      b: 'You have had enough, and hide until all is calm.',
+      c: 'Your feet take over and you vanish into the dark. The others will find you when this is over.',
+    },
+    flees: {
+      a: 'Your courage is spent. You flee into the night and are never seen again.',
+      b: 'You run and do not look back. The others never see you again.',
+      c: 'Without a word you turn and flee. Nobody in the party sees you again.',
+    },
+    back: '{{name}} comes out of hiding.',
+    open: {
+      calm: {
+        a: 'You go on talking and do nothing to shield yourself.',
+        b: 'You step closer, though you know what is coming.',
+        c: 'You keep on speaking, whatever happens.',
+      },
+      wrestle: {
+        a: 'You do not let go, and do nothing to shield yourself.',
+        b: 'You press on, though you know what is coming.',
+        c: 'You look Glámur in the face and tighten your grip.',
+      },
+    },
+    fright: {
       none: {
-        a: 'Something strikes at you, but you step aside.',
-        b: 'The blow comes and you stand it.',
-        c: 'You brace yourself and nothing hits you.',
+        a: 'Something reaches for you, but you step aside and breathe calmly.',
+        b: 'A scream comes out of the dark. You do not move.',
+        c: 'You expect the worst and stand still. Then it passes.',
+        d: 'You duck, and something cold rushes over your head.',
+        e: 'You step aside at the last moment and smile.',
+        f: 'You see what is coming and are nowhere near when it does.',
+        g: 'You close your eyes and count to three. Then it is over.',
+        h: 'You stare straight back. You are not the one who looks away.',
       },
       light: {
         a: 'A cold hand brushes your shoulder. You start, but no more than that.',
-        b: 'Something pushes you and you stumble one step back.',
-        c: 'Something hits you in the dark. You get away with a scratch.',
+        b: 'Something whispers your name and you stumble one step back.',
+        c: 'Something moves in the dark and your heart jumps.',
+        d: 'You dodge, but the cold reaches you all the same.',
+        e: 'The hair rises on the back of your neck, but you stand.',
+        f: 'Something tugs at your sleeve. You turn round and nobody is there.',
       },
       softened: {
-        a: 'The ghost deals you a heavy blow, but your armour protects you and you get away with a small bruise.',
-        b: 'The blow is heavy, but you saw it coming and stay on your feet.',
-        c: 'A heavy blow comes out of the dark. You take it and are still standing.',
+        a: 'The scream cuts through everything, but you cover your ears and stand.',
+        b: 'It is terrifying, but you saw it coming and stay calm.',
+        c: 'The dark comes rushing in. You tremble, but you do not give way.',
+        d: 'You dart for shelter and the worst of it goes past.',
+        e: 'You grab the nearest hand and hold on. That makes it bearable.',
+        f: 'You want to run, but your feet stay where they are.',
       },
       heavy: {
-        a: 'A heavy blow throws you against the wall. It takes time to get up.',
+        a: 'Fear grips you and you cannot say a word.',
         b: 'The cold goes right through you, all the way to the bone.',
-        c: 'The blow comes before you see it. Everything spins.',
+        c: 'A face appears right in front of you. Everything spins.',
+        d: 'You dodge the wrong way and stand right in front of what you were fleeing.',
+        e: 'You hear nothing but your own heartbeat.',
       },
     },
     escaped: {
       a: 'You look away in time. The moon shines on the floor, nothing else.',
       b: 'You close your eyes and do not open them until all is quiet.',
       c: 'You look at your shoes. They have never been more beautiful.',
+      d: 'You turn away and count to ten.',
+      e: 'You cover your eyes. The voice falls silent.',
     },
     cursed: 'Glámur looks at you.',
   },
@@ -291,7 +365,7 @@ const draugar: typeof is = {
       name: 'Skerflóðs-Móri',
       path: 'To the flats by the shore, where a boy was seen in the fog',
       appears:
-        'There is a knocking on the wall, low, again and again. Outside stands a boy in a brown jersey, dripping with water.',
+        'You spend the night in a hut by the shore. There is a knocking on the wall, low, again and again. Outside stands a hungry boy in a brown jersey, dripping with water.',
       calmed:
         'The boy sits down by the fire. After a while the seat is empty and the floor is dry.',
       gone: 'The boy turns and walks out into the marsh. Nobody called after him.',
@@ -308,12 +382,24 @@ const draugar: typeof is = {
           'You hand him some bread. He eats fast, as if someone might take it from him.',
         hidden: 'You say his name. It is long since anyone did. He looks up.',
       },
+      then: {
+        first: 'Warm him by the fire',
+        second: 'Give him more',
+        hidden: 'Ask about his family',
+      },
+      thenHits: {
+        first:
+          'You show him to the fire and lay a blanket over his shoulders. His jersey begins to steam.',
+        second: 'You fill the bowl again. This time he eats slowly.',
+        hidden:
+          'You ask where he is from. He names a farm that has long been deserted.',
+      },
     },
     gunnar: {
       name: 'Gunnar of Hlíðarendi',
       path: 'Up the fair hillside, where someone chants at night',
       appears:
-        'The mound stands open and lights burn inside. There sits Gunnar, watching the moon and chanting. He is happy, but he is alone.',
+        'You stand out on the hillside. The mound is open and lights burn inside. There sits Gunnar, watching the moon and chanting. He is happy, but he is alone.',
       calmed: 'Gunnar smiles and leans back. The mound closes quietly.',
       gone: 'A cloud covers the moon. The mound is closed and nobody chants any more.',
       helps: 'Chants out in the dark. Glámur turns to look.',
@@ -330,12 +416,25 @@ const draugar: typeof is = {
         hidden:
           'You tell him he was avenged. Gunnar is silent for a while. Then he laughs softly.',
       },
+      then: {
+        first: 'Chant a verse back',
+        second: 'Ask about the hillside',
+        hidden: 'Tell him about his friends',
+      },
+      thenHits: {
+        first:
+          'You chant a verse back. It hardly scans, but Gunnar beats time on his knee.',
+        second:
+          'You ask if the hillside is still as fair. “Fairer,” says Gunnar.',
+        hidden:
+          'You tell him about the friends who never forgot him. Gunnar leans closer.',
+      },
     },
     joka: {
       name: 'Höfðabrekku-Jóka',
       path: 'Below the slope by the sands, where there is singing in the dark',
       appears:
-        'A woman is singing in the dark, high and clear. Then she stops. “Is Þorsteinn with you?” she asks.',
+        'You walk along the sands. A woman is singing in the dark, high and clear. Then she stops. “Is Þorsteinn with you? He loved my daughter, and I will never forget it.”',
       calmed:
         'Jóka finishes the hymn and her voice fades. Now the farm can sleep.',
       gone: 'Jóka storms off. The singing is heard for a long time, and it is angry.',
@@ -353,12 +452,24 @@ const draugar: typeof is = {
         hidden:
           'You hand her the old book. She turns the pages with care and finds her own.',
       },
+      then: {
+        first: 'Sing another hymn',
+        second: 'Remind her of her daughter',
+        hidden: 'Turn the pages with her',
+      },
+      thenHits: {
+        first: 'You start the next hymn. Jóka takes the lower part.',
+        second:
+          '“Your daughter loved him too,” you say. Jóka looks down at the sand.',
+        hidden:
+          'You turn the pages together. At one of them she smiles and hums the tune.',
+      },
     },
     gunna: {
       name: 'Gunna of Gunnuhver',
       path: 'Out on the lava, where steam rises from the ground',
       appears:
-        'The ground is boiling. Out of the steam rises a woman, waving her arms. “Where is my pot?” she cries.',
+        'The ground is boiling around you. Out of the steam rises a woman, waving her arms. “They took my pot to pay a debt! Where is it?” At your feet lies a ball of yarn.',
       calmed:
         'Gunna sits down by the hot spring and wipes her brow. The steam turns white and soft.',
       gone: 'Gunna sinks into the steam. The spring goes on bubbling for a long time.',
@@ -375,14 +486,28 @@ const draugar: typeof is = {
           'You hand her the end of the yarn. The ball rolls away and her eyes follow it.',
         hidden: '“You owe nobody anything,” you say. Gunna lowers her hands.',
       },
+      then: {
+        first: 'Cook with her',
+        second: 'Give the yarn a push',
+        hidden: 'Tear up the bill',
+      },
+      thenHits: {
+        first:
+          'You heat water in the pot over the hot spring. It boils before you know it.',
+        second:
+          'You give the ball a push. Gunna walks after it and forgets to be angry.',
+        hidden:
+          'You tear up the bill. Gunna takes the pieces and drops them into the steam.',
+      },
     },
     appolonia: {
       name: 'Appolónía Schwartzkopf',
-      path: 'To the big stone house, where a light moves between the windows',
+      path: 'To the big stone house, where someone waits by the window',
       appears:
-        'A woman in a long dress stands by the window. She speaks softly in Danish and waits for an answer.',
-      calmed: 'Appolónía puts down the light. Then the room is empty and warm.',
-      gone: 'The light goes out. Somewhere in the house a door closes.',
+        'You are given shelter in the big stone house. A woman in a long dress stands by the window. “He promised to marry me and broke his word,” she says softly in Danish. “Then the food made me ill. Nobody believes me.”',
+      calmed:
+        'Appolónía turns from the window and smiles. Then the room is empty and warm.',
+      gone: 'Appolónía turns away. Somewhere in the house a door closes.',
       helps: 'Stands in his way and does not move.',
       ways: {
         first: 'Believe her',
@@ -397,12 +522,24 @@ const draugar: typeof is = {
         hidden:
           'You read aloud the promise she was given. Now others have heard it too.',
       },
+      then: {
+        first: 'Ask what happened',
+        second: 'Ask about her childhood',
+        hidden: 'Write her story down',
+      },
+      thenHits: {
+        first:
+          'You ask, and she tells it all from beginning to end. Nobody interrupts.',
+        second:
+          'You ask where she grew up. She describes the house, room by room, and her voice warms.',
+        hidden: 'You write down what she says. She reads it over and nods.',
+      },
     },
     hvitarskotta: {
       name: 'Hvítárvalla-Skotta',
       path: 'To the white river, where the horses refuse to go on',
       appears:
-        'A girl sits on the gate, swinging her legs. The horses will not go past her.',
+        'By the river a girl sits on a gate, swinging her legs. The horses will not go past her. “I was woken up and sent,” she says. “I am never allowed to rest.”',
       calmed: 'Skotta hops off the gate. “Then I can go,” she says, and goes.',
       gone: 'Skotta laughs and is gone. In the morning one horseshoe is missing.',
       helps: 'Hangs on to his hand. This time nobody sent her.',
@@ -419,12 +556,25 @@ const draugar: typeof is = {
         hidden:
           'You tell her that those who sent her are dead. She counts on her fingers and nods.',
       },
+      then: {
+        first: 'Ask what she wants',
+        second: 'Tend the grave',
+        hidden: 'Tell her she is free',
+      },
+      thenHits: {
+        first:
+          'You ask what she wants herself. She thinks for a long time. “To sleep,” she says.',
+        second:
+          'You lay the turf smooth over the grave. Skotta watches and yawns.',
+        hidden:
+          '“Nobody rules you any more,” you say. She repeats the words, first softly and then aloud.',
+      },
     },
     hrappur: {
       name: 'Víga-Hrappur',
       path: 'Up the valley, to a farm where someone stands in the doorway',
       appears:
-        'A man stands in the doorway, tall and quite still. He has stood there long and does not mean to move.',
+        'You come to a farm in the valley. A man with a spear stands in the doorway, tall and quite still. He has long watched over the farm and does not mean to move.',
       calmed:
         'Hrappur steps aside. The door is open and nobody is in it any more.',
       gone: 'The door slams. When you look back there is neither door nor man.',
@@ -441,12 +591,25 @@ const draugar: typeof is = {
         hidden:
           'You promise to carry his ashes out to sea. For the first time he looks away from the farm.',
       },
+      then: {
+        first: 'Praise the farm',
+        second: 'Keep watch with him',
+        hidden: 'Promise to guard the farm',
+      },
+      thenHits: {
+        first:
+          '“This is a good farm,” you say. Hrappur stands up straight. It is long since anyone said so.',
+        second:
+          'You stand beside him and look out into the dark. Now he does not watch alone.',
+        hidden:
+          'You promise that the farm will be guarded when he is gone. Hrappur listens to every word.',
+      },
     },
     thorolfur: {
       name: 'Þórólfur Lamefoot',
       path: 'Up the valley, where the cows will not graze',
       appears:
-        'A lame man comes down the slope. The birds fall silent at every step.',
+        'A lame man comes down the slope towards you, and the birds fall silent at every step. He stares and never closes his eyes. Far off by the sea there is a headland.',
       calmed: 'Þórólfur lies down, heavy as a boulder. He lies still.',
       gone: 'Þórólfur limps away. His steps are heard for long: long, short, long, short.',
       helps: 'Limps in and steps on his foot.',
@@ -462,15 +625,26 @@ const draugar: typeof is = {
         hidden:
           'You drive the cow away from the ashes. Þórólfur snorts. Nobody was meant to know.',
       },
+      then: {
+        first: 'Walk with him',
+        second: 'Lay a cloak over him',
+        hidden: 'Pile stones round the ashes',
+      },
+      thenHits: {
+        first: 'You walk beside him, slowly, so that he need not hurry.',
+        second:
+          'You lay a cloak over his shoulders. He mutters something, but the anger is leaving his voice.',
+        hidden: 'You pile stones round the ashes. Now no beast can reach them.',
+      },
     },
     thorgunna: {
       name: 'Þórgunna and the wonders of Fróðá',
       path: 'To a big farm by the sea, where too many sit by the fire',
       appears:
-        'People sit by the fire, soaking wet and silent. Nobody asked them in. Þórgunna stands by and shakes her head.',
+        'You seek shelter at a big farm. By the fire sit people, soaking wet and silent, whom nobody asked in. “I asked for my bedclothes to be burned,” says Þórgunna. “Nobody listened.”',
       calmed:
         'Þórgunna nods. The people get up, one after another, and walk out.',
-      gone: 'The fire dies. When it is lit again the hall is empty.',
+      gone: 'The fire dies. When day breaks the hall is empty.',
       helps: 'Hands you food in the middle of the fight.',
       ways: {
         first: 'Burn her bedclothes',
@@ -485,12 +659,24 @@ const draugar: typeof is = {
         hidden:
           'She serves food. You sit down, eat and thank her. Her face softens.',
       },
+      then: {
+        first: 'Sweep out the ashes',
+        second: 'Call the next guest',
+        hidden: 'Serve the food with her',
+      },
+      thenHits: {
+        first:
+          'You sweep the ashes out of the door. The air in the hall grows lighter.',
+        second:
+          'You call the next guest before the court. He gets up without a word and walks out.',
+        hidden: 'You help her serve the food. She hands you the best bowl.',
+      },
     },
     selkolla: {
       name: 'Selkolla',
       path: 'Over the ridge, past a stone that nobody will touch',
       appears:
-        'Something small stands by the stone. For a moment it is a child. Then it has the head of a seal.',
+        'Something small stands by a stone up on the ridge. For a moment it is a child. Then it has the head of a seal. It was never given a name.',
       calmed:
         'Selkolla leans on the stone and falls asleep. Now she is just a child.',
       gone: 'Something darts behind the stone. There is nothing there but moss.',
@@ -506,6 +692,17 @@ const draugar: typeof is = {
         second: 'You sit down by the stone. Little by little she moves closer.',
         hidden:
           'You speak the bishop’s words. The fear lifts from the place like fog.',
+      },
+      then: {
+        first: 'Call her by her name',
+        second: 'Hum to her',
+        hidden: 'Bless the stone',
+      },
+      thenHits: {
+        first: 'You call her by her new name. She looks round every time.',
+        second:
+          'You hum a lullaby. She lays her head on your shoulder, and it is the head of a child.',
+        hidden: 'You bless the stone. Now it is only a stone.',
       },
     },
     solveig: {
@@ -528,12 +725,25 @@ const draugar: typeof is = {
         hidden:
           'You fetch séra Oddur, the priest. He is pale, but he talks to her. They have both waited long.',
       },
+      then: {
+        first: 'Choose the place with her',
+        second: 'Sing the last verse',
+        hidden: 'Leave them alone to talk',
+      },
+      thenHits: {
+        first:
+          'You walk along the wall together. She points to a spot where the sun shines in the morning.',
+        second:
+          'You sing the last verse. She knows it and sings it with you to the end.',
+        hidden:
+          'You step aside. Séra Oddur and Solveig talk quietly, and nobody else needs to hear.',
+      },
     },
     abaejarskotta: {
       name: 'Ábæjar-Skotta',
       path: 'Up the far valley, where pots fall off the shelves',
       appears:
-        'Everything that can fall does. Then Skotta stops in the middle of the floor and looks at you. “What shall I do?”',
+        'You stay at a farm in the far valley, and everything that can fall does. Then Skotta stops in the middle of the floor and looks at you. “My work is done. What shall I do now?”',
       calmed:
         'Skotta yawns and curls up. She is so small now that she can hardly be seen.',
       gone: 'Skotta shrugs and rushes out. The last pot falls.',
@@ -551,12 +761,25 @@ const draugar: typeof is = {
         hidden:
           'You put a sheep’s leg bone on the floor. Skotta peers into it and knows it well.',
       },
+      then: {
+        first: 'Find her another task',
+        second: 'Tell her a story',
+        hidden: 'Line the bone with wool',
+      },
+      thenHits: {
+        first:
+          'You ask her to put the pots in order. She sorts them by size and then starts again.',
+        second:
+          'You tell her a story. She pulls her feet up on the bench and forgets to fidget.',
+        hidden:
+          'You stuff soft wool into the bone. Skotta strokes it and yawns.',
+      },
     },
     boli: {
       name: 'Þorgeirsboli',
       path: 'Over the heath, where something heavy drags along the ground',
       appears:
-        'The bull comes bellowing out of the fog, dragging his hide behind him. He trips over it at every other step.',
+        'You are out on the heath. The bull comes bellowing out of the fog, dragging his hide behind him. Lalli and Skotta pull at it, and he trips at every other step.',
       calmed:
         'The bull lies down and sighs. The hide covers him like a blanket.',
       gone: 'The bull groans and drags himself back into the fog.',
@@ -574,12 +797,25 @@ const draugar: typeof is = {
         hidden:
           'You name Þorgeir, who raised him. The bull stops bellowing and listens.',
       },
+      then: {
+        first: 'Tie the hide in place',
+        second: 'Scratch behind his ears',
+        hidden: 'Say the magic is over',
+      },
+      thenHits: {
+        first:
+          'You tie the hide with woollen yarn. It stays put, and the bull sighs.',
+        second:
+          'You scratch him behind the ears. He leans his heavy head against you.',
+        hidden:
+          '“Þorgeir is gone and the magic is over,” you say. The bull breathes out slowly through his nose.',
+      },
     },
     djakninn: {
       name: 'The deacon of Myrká',
       path: 'Along the river, where hooves are heard but no horse is seen',
       appears:
-        'A rider stops his horse by the church. The moon is out, and he holds his hat before his face. “Garún,” he says.',
+        'A rider stops his horse by the church. The moon is out, and he holds his hat before his face. “Garún,” he says, and reaches for you.',
       calmed:
         'The deacon dismounts and lies down to rest. The horse grazes by the wall.',
       gone: 'The rider turns his horse. The hoofbeats fade along the river.',
@@ -597,12 +833,24 @@ const draugar: typeof is = {
         hidden:
           'You roll the stone into place. It is heavy, but now the grave is closed.',
       },
+      then: {
+        first: 'Ring again',
+        second: 'Step away from the horse',
+        hidden: 'Lay turf round the stone',
+      },
+      thenHits: {
+        first:
+          'You ring again. Every stroke pushes him one step closer to the churchyard.',
+        second:
+          'You step away from the horse and do not mount. The deacon waits, but he is less sure than before.',
+        hidden: 'You lay turf round the stone. Beneath it all is quiet.',
+      },
     },
     braedur: {
       name: 'The Reynistaður brothers',
       path: 'Up the mountain road, where the cairns end',
       appears:
-        'Brothers stand by the road with their backs to the wind. There is snow on their shoulders, though it is still summer.',
+        'You are up on the mountain road. Brothers stand beside it with their backs to the wind. There is snow on their shoulders, though it is still summer. “Nobody can find us,” says the younger one.',
       calmed:
         'The brothers set off, side by side. Now they know where they are going.',
       gone: 'The fog comes down. When it lifts the road is empty.',
@@ -620,12 +868,25 @@ const draugar: typeof is = {
         hidden:
           'You say their verse and understand it. “Then she knows where we are,” says the younger one.',
       },
+      then: {
+        first: 'Walk with them a little way',
+        second: 'Build another cairn',
+        hidden: 'Promise to take a greeting',
+      },
+      thenHits: {
+        first:
+          'You walk the first stretch with them. The snow melts from their shoulders.',
+        second:
+          'You build another cairn, and now each can be seen from the last. The brothers count them.',
+        hidden:
+          'You promise to take a greeting to their sister. The elder brother takes off his hat.',
+      },
     },
     child: {
       name: 'Mother mine in the fold',
       path: 'To an old sheepfold, where a small voice is singing',
       appears:
-        'A small voice sings a verse by the sheepfold. There is a child with a shawl, and it holds the shawl out to you.',
+        'You come to an old sheepfold where a small voice is singing a verse. There is a child with a shawl, and it holds the shawl out to you. “Will you dance?”',
       calmed:
         'The verse is over. The child sleeps in the shawl and it is warm in the fold.',
       gone: 'The voice stops in the middle of the verse. The fold is empty.',
@@ -639,6 +900,16 @@ const draugar: typeof is = {
         first: 'You dance to the verse. The child laughs and sings faster.',
         second: 'You take the shawl and say thank you. The child beams.',
         hidden: 'You wrap the shawl round the child. It stops shivering.',
+      },
+      then: {
+        first: 'Sing along',
+        second: 'Dance with the shawl',
+        hidden: 'Hold the child',
+      },
+      thenHits: {
+        first: 'You sing along. The child corrects you when you get it wrong.',
+        second: 'You swing the shawl as you dance. The child claps its hands.',
+        hidden: 'You hold the child. It closes its eyes and breathes calmly.',
       },
     },
   },

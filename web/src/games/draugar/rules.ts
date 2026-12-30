@@ -16,6 +16,7 @@ import type { Place } from './journey'
 import {
   FULL_COURAGE,
   GHOSTS,
+  GUARD,
   HELP,
   HIDDEN_WAY_BONUS,
   OUTLAW_GRIT,
@@ -23,6 +24,7 @@ import {
   RHYME,
   SAILOR_GUARD,
   SCHOLAR_HELP,
+  SHAKEN,
   SHEPHERD_BONUS,
   SHEPHERD_CAP,
   SMALL_WAY_BONUS,
@@ -31,8 +33,12 @@ import {
   type Level,
 } from './tuning'
 
+/** What becomes of a hero with no courage: hides from this foe, or flees. */
+export type Zero = 'hide' | 'flee'
+
 export type DraugarOptions = {
   length: Length
+  zero: Zero
   /** All the chance in the game comes from this number, set in `prepare`. */
   seed: number | null
 }
@@ -40,7 +46,7 @@ export type DraugarOptions = {
 export type Hero = {
   type: HeroType
   level: Level
-  /** 0 when the hero has lost courage; they throw on, but weaker. */
+  /** 0 when the hero has hidden or fled, and throws no more for now. */
   courage: number
   /** The bell softens the next blow. */
   bell: boolean
@@ -66,9 +72,20 @@ export type Fight = {
   max: number
   /** Turns finished with this foe. */
   turns: number
+  /** Turns before a ghost loses its patience. Glámur has plenty. */
+  limit: number
   /** Ghosts waiting to help against Glámur, in the order they were met. */
   helpers: GhostId[]
+  /** How often each way has been taken with this ghost, by anyone. */
+  taken: Record<Way, number>
 }
+
+/**
+ * A way is a thing done once, such as letting the boy in; whoever comes next
+ * goes on from there, such as warming him by the fire.
+ */
+export type Step = 'ways' | 'then'
+export const stepOf = (taken: number): Step => (taken === 0 ? 'ways' : 'then')
 
 export type Fork = {
   /** Two or three. */
@@ -99,6 +116,8 @@ export type Effect =
       kind: 'calm'
       amount: number
       way: Way | null
+      /** How often the way had been taken before. */
+      taken: number
       helper: GhostId | null
       rhyme: boolean
       /** Glámur lost half his strength with this dart. */
@@ -110,28 +129,38 @@ export type Effect =
       amount: number
       rhyme: boolean
       raged: boolean
-      /** What the ghost threw, before any defence. */
-      strike: number
-      /** Courage lost to it. */
-      blow: number
-      rang: boolean
-      /** The sailor's cover for the next hero. */
-      cover: boolean
-      backfired: boolean
-      comforted: PlayerId | null
+      /** What the dart takes off the threat. */
+      guard: number
     }
   | { kind: 'look'; hit: boolean }
+
+/** What came back at the hero when the turn was over. */
+export type Answer = {
+  /** The hero's last dart was a defence. */
+  defended: boolean
+  /** What there was to be afraid of, before the last dart. */
+  threat: number
+  /** Courage lost to it. */
+  fright: number
+  rang: boolean
+  /** The sailor's cover for the next hero. */
+  cover: boolean
+  backfired: boolean
+  comforted: PlayerId | null
+}
 
 export type Turn = {
   playerId: PlayerId
   foe: FoeId
   darts: Dart[]
   effects: Effect[]
+  /** `null` when the foe was done for, and at Glámur's eyes. */
+  answer: Answer | null
   /** Courage ran out in this turn. */
   fell: boolean
   /** Set at Glámur's eyes. */
   escaped: boolean | null
-  /** From 0 up to 1, to pick between lines that say the same. */
+  /** Counts the turns, so lines that say the same take turns too. */
   line: number
 }
 
@@ -140,10 +169,62 @@ export type Report = {
   turn: Turn | null
   /** The ghost who has just been calmed, or has gone. */
   parted: Meeting | null
+  /** Heroes who come out of hiding. */
+  back: PlayerId[]
   /** Who now stands before the party. */
   met: FoeId | null
   /** Glámur is down and his eyes are on the party. */
   eyes: boolean
+}
+
+export const emptyReport: Report = {
+  turn: null,
+  parted: null,
+  back: [],
+  met: null,
+  eyes: false,
+}
+
+/** A way nobody has heard the story of yet with this ghost. */
+export const isNewDeed = (effect: Effect) =>
+  effect.kind === 'calm' && effect.way !== null && effect.taken < 2
+
+/**
+ * Whether there is a story to stop for. Most turns only move the bars, and
+ * a line on the card says enough about those.
+ */
+export function isNews({ turn, parted, met, eyes }: Report): boolean {
+  if (parted || met || eyes) return true
+  if (!turn) return false
+  return (
+    turn.fell ||
+    turn.escaped !== null ||
+    turn.effects.some(
+      (effect) =>
+        isNewDeed(effect) ||
+        (effect.kind !== 'look' && effect.raged) ||
+        (effect.kind === 'calm' && effect.helper !== null),
+    )
+  )
+}
+
+/** One thing to read, and then the next. */
+export type Page = {
+  /** A ghost is calm or Glámur is down, which deserves the whole screen. */
+  moment: boolean
+  report: Report
+}
+
+/** The story so far, with whoever comes next on a page of their own. */
+export function storyPages(report: Report): Page[] {
+  if (!isNews(report)) return []
+  const { parted, met, eyes } = report
+  const moment = eyes || parted?.calm === true
+  if (!parted || !met) return [{ moment, report }]
+  return [
+    { moment, report: { ...report, met: null } },
+    { moment: false, report: { ...emptyReport, met } },
+  ]
 }
 
 export type DraugarState = {
@@ -156,6 +237,8 @@ export type DraugarState = {
   current: number
   /** Darts thrown so far; with the seed it settles all chance. */
   thrown: number
+  /** Turns finished so far, at every foe. */
+  turns: number
   place: Place
   met: Meeting[]
   /** The leg the child waits on, from 0; `null` in most games. */
@@ -168,7 +251,12 @@ export type DraugarState = {
   turnEffects: Effect[]
   /** The sorcerer's number this turn. */
   spell: number | null
-  /** The sailor's cover for the next hero struck. */
+  /**
+   * How much courage the foe would take from the thrower as things are. Known
+   * once a turn is down to its last dart.
+   */
+  threat: number | null
+  /** The sailor's cover for the next hero. */
   cover: number
   report: Report | null
   outcome: 'won' | 'lost' | null
@@ -204,26 +292,30 @@ export function chosenPath(fork: Fork, dart: Dart): GhostId | null {
 export const thrower = (state: DraugarState): PlayerId =>
   state.players[state.current]
 
-/** Has courage, so the hero defends and their craft counts. */
+/** Still here: at 0 courage the hero has hidden or fled. */
 export const isBrave = (hero: Hero) => hero.courage > 0
 
-/** The hero's craft while it counts; `null` once courage is lost. */
+/** The hero's craft while they are here to use it. */
 export const activeCraft = (hero: Hero): Craft | null =>
   isBrave(hero) ? craftOf(hero.type) : null
 
-/** Darts in the thrower's turn: without courage there is no defence. */
+/** Darts in the thrower's turn: a shaken hero has one fewer. */
 export function turnLength(state: DraugarState): number {
-  return state.eyes || isBrave(state.heroes[thrower(state)]) ? 3 : 2
+  if (state.eyes) return 3
+  return state.heroes[thrower(state)].courage < SHAKEN ? 2 : 3
 }
 
-/** Whether the next dart is a defence. */
-export function isDefending(state: DraugarState): boolean {
-  return (
-    state.fight !== null &&
-    state.turnDarts.length === 2 &&
-    isBrave(state.heroes[thrower(state)])
-  )
-}
+/** The turn is down to the dart that can calm or defend. */
+export const isLastDart = (state: DraugarState): boolean =>
+  state.fight !== null && state.turnDarts.length === turnLength(state) - 1
+
+/** Whether the next dart is a choice: with no threat there is none. */
+export const isChoosing = (state: DraugarState): boolean =>
+  isLastDart(state) && (state.threat ?? 0) > 0
+
+/** Whether a dart defends; with `alt` the hero goes on calming instead. */
+export const isDefending = (state: DraugarState, { alt }: Pick<Dart, 'alt'>) =>
+  isChoosing(state) && !alt
 
 export const totalFoes = ({ length }: DraugarOptions) => GHOSTS[length] + 1
 
@@ -231,7 +323,7 @@ export const totalFoes = ({ length }: DraugarOptions) => GHOSTS[length] + 1
 export const isRaging = ({ foe, left, max }: Fight) =>
   foe === 'glamur' && left <= max / 2
 
-/** The ways this hero knows, courage or not. */
+/** The ways this hero knows. */
 export function knownWays(type: HeroType): readonly Way[] {
   switch (craftOf(type)) {
     case 'scholar':
@@ -325,13 +417,12 @@ export function calming(state: DraugarState, fight: Fight, dart: Dart) {
     amount += OUTLAW_GRIT * Math.floor((FULL_COURAGE - hero.courage) / 10)
   }
   if (hitsSpell(state, dart)) amount *= 2
-  if (!isBrave(hero)) amount = Math.floor(amount / 2)
   const rhyme = rhymes(state, dart)
   if (rhyme) amount += RHYME
   return { amount, way, helper, rhyme }
 }
 
-/** What a defence dart takes off the blow. */
+/** What a defence dart takes off the threat. */
 export function guardOf(state: DraugarState, dart: Dart): number {
   const hero = state.heroes[thrower(state)]
   let amount = basePoints(hero, dart)
@@ -339,7 +430,7 @@ export function guardOf(state: DraugarState, dart: Dart): number {
   if (craft === 'scholar') amount = Math.floor(amount / 2)
   if (craft === 'sailor') amount = Math.floor(amount * SAILOR_GUARD)
   if (hitsSpell(state, dart)) amount *= 2
-  return Math.floor(amount / 2)
+  return Math.floor(amount * GUARD)
 }
 
 /** Hits so far at Glámur's eyes. */

@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import KeyNumbers from '../../components/Scoreboard/KeyNumbers'
 import type { PlayerSummaryProps } from '../../engine/game'
 import { craftOf } from './heroes'
-import { curseOf, type DraugarState } from './rules'
+import { curseOf, isBrave, type DraugarState } from './rules'
 import styles from './Draugar.module.css'
 
 /** What became of a hero, and what they did, for the results screen. */
@@ -13,11 +13,13 @@ function PlayerSummary({ state, playerId }: PlayerSummaryProps<DraugarState>) {
   const stats = state.stats[playerId]
   if (!hero || !stats) return null
   const curse = curseOf(state, playerId)
+  const fled = state.options.zero === 'flee' && !isBrave(hero)
   const fate = curse === null ? 'free' : 'cursed'
 
   return (
     <>
-      {state.outcome === 'won' && (
+      {fled && <p className={styles.fate}>{t('fledFor')}</p>}
+      {state.outcome === 'won' && !fled && (
         <p className={styles.fate}>
           {curse !== null && <em>{t(`curses.${curse}`)} </em>}
           {t(`crafts.${craftOf(hero.type)}.${fate}`)}
